@@ -1,0 +1,88 @@
+/* Grundeinstellungen und Seitenränder */
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--hoehe-kopf); /* Sprungziele nicht unter der Kopfzeile verstecken */
+
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--on);
+  font: var(--fs-text) / 1.5 var(--text);
+  overflow-x: clip;
+}
+
+h1,
+h2 {
+  font-family: var(--titel);
+  font-weight: 700;
+  line-height: 1.08;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--fs-titel-xl);
+}
+
+h2 {
+  font-size: var(--fs-titel-l);
+}
+
+p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--on);
+  outline-offset: 3px;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.klein {
+  font-size: var(--fs-klein);
+}
+
+.band {
+  padding: clamp(var(--sp-5), 6vw, var(--sp-10)) var(--seitenrand);
+}
+
+.reihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}

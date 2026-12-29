@@ -1,0 +1,38 @@
+/* Kurze Meldung am unteren Rand */
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--sp-3);
+  translate: -50% 0;
+  margin: 0;
+  border: 0;
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  max-width: calc(100vw - 32px);
+  width: max-content;
+  padding: var(--sp-2) var(--sp-2);
+  border-radius: var(--radius-s);
+  background: var(--nacht);
+  color: var(--auf-dunkel);
+  z-index: 9;
+
+  &:empty {
+    display: none;
+  }
+
+  button {
+    border: 0;
+    background: none;
+    color: var(--gelb);
+    font-weight: 600;
+    cursor: pointer;
+    min-height: var(--hoehe-klein);
+  }
+}
+
+/* auf der Rezeptseite über der Fußzeile */
+body:has(.rezept:not([hidden])) > #toast {
+  bottom: calc(var(--hoehe) + var(--sp-6));
+}

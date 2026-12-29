@@ -1,0 +1,70 @@
+/* Karte anlegen und bearbeiten */
+
+.ed-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--sp-4);
+  padding: var(--sp-05) var(--rand-editor) var(--sp-3);
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* gewählte Ernährungsweisen */
+#f-ern .chip[aria-pressed="true"] {
+  background: var(--gelb);
+}
+
+.schritt {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+}
+
+/* bleibt beim Scrollen stehen und passt immer ganz ins Fenster */
+.vorschau {
+  position: sticky;
+  top: calc(var(--sp-10) + var(--sp-1));
+  align-self: start;
+  justify-self: center;
+  width: 100%;
+
+  .karte {
+    width: min(100%, (100dvh - 200px) / 1.512);
+    margin: 0 auto;
+  }
+
+  @media (max-width: 700px) {
+    position: static;
+
+    /* Karte klein über den Feldern, Zutaten und Schritte darunter */
+    &:has(.karte) {
+      order: -1;
+      width: min(62%, 230px);
+    }
+  }
+}
+
+/* Vorschau von Zutaten oder Schritten, aussehen wie auf der Rezeptseite */
+.vorschau .v-feld {
+  max-height: calc(100dvh - 200px);
+  padding: var(--sp-3);
+  overflow: auto;
+  border-radius: var(--radius-m);
+  background: var(--bg);
+  color: var(--ink);
+
+  h2 {
+    margin: 0 0 var(--sp-2);
+    font: 700 var(--fs-titel-m) / 1.15 var(--titel);
+  }
+
+  .schritte {
+    font-size: var(--fs-text);
+  }
+
+  @media (max-width: 700px) {
+    max-height: none;
+  }
+}

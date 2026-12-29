@@ -1,0 +1,128 @@
+/* Geöffnetes Rezept als A4-Blatt zum Drucken */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+/* Auf dem Bildschirm unsichtbar, dort wird nur gemessen, wie groß die Schrift sein darf (--stufe, siehe seite.js).
+   Alle Größen hängen an der Stufe, damit das Blatt gut gefüllt ist. */
+.blatt {
+  --stufe: 1;
+  --fs-klein: calc(12.5px * var(--stufe));
+  --fs-text: calc(15px * var(--stufe));
+  --fs-gross: calc(16.5px * var(--stufe)); /* die Schritte dürfen größer werden: --stufe-schritte */
+  --fs-titel-s: calc(20px * var(--stufe));
+  --fs-titel-m: calc(23px * var(--stufe));
+  --fs-titel-l: calc(42px * var(--stufe));
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  visibility: hidden;
+  width: 210mm;
+  padding: 12mm;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--fs-text);
+  line-height: 1.4;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-3);
+  }
+
+  h1 {
+    font-size: var(--fs-titel-l);
+  }
+
+  h2 {
+    margin: 0 0 var(--sp-1);
+    font: 700 var(--fs-titel-m) / 1.15 var(--titel);
+  }
+
+  .d-name {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .tags {
+    flex: 0 1 auto;
+    max-width: 55%;
+    justify-content: end;
+  }
+
+  /* wie auf der Seite am Rechner, auch wenn vom Handy gedruckt wird */
+  .d-inhalt {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: var(--sp-4);
+    margin: 0;
+    padding: 0;
+  }
+
+  .d-bild {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* ohne Schatten bleibt das Bild im Druck scharf */
+  .d-bild img {
+    filter: none;
+  }
+
+  .d-zutaten {
+    padding: var(--sp-2);
+
+    li {
+      grid-template-columns: 4.2em minmax(0, 1fr);
+      hyphens: auto;
+    }
+  }
+
+  .d-schritte .schritte {
+    font-size: calc(16.5px * var(--stufe-schritte, var(--stufe)));
+    max-width: none;
+    line-height: 1.38;
+  }
+
+  .schritte li,
+  .d-zutaten li,
+  .d-bild {
+    break-inside: avoid;
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+}
+
+@media print {
+  html:has(#druck > *) {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+
+    &,
+    body {
+      height: auto;
+      overflow: visible;
+      background: var(--druck-grund);
+    }
+
+    /* die Seite selbst und offene Fenster werden nicht gedruckt */
+    body > :not(#druck, svg) {
+      display: none !important;
+    }
+
+    .blatt {
+      position: static;
+      visibility: visible;
+      width: auto;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+  }
+}

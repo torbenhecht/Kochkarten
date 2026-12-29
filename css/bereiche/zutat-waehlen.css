@@ -1,0 +1,48 @@
+/* Fenster: Zutat wählen */
+
+.zwahl {
+  overflow: auto;
+  padding: var(--sp-05) var(--rand-editor) var(--sp-3);
+}
+
+#z-treffer section {
+  margin-top: var(--sp-2);
+}
+
+.zsuche {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  padding: var(--sp-05) 0 var(--sp-1);
+  background: var(--surface);
+}
+
+.zneu {
+  margin-top: var(--sp-2);
+}
+
+.zmenge {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+
+  label {
+    display: grid;
+    gap: var(--sp-05);
+    font-weight: 600;
+  }
+
+  .name-gross {
+    font: 700 var(--fs-titel-m) / 1.15 var(--titel);
+  }
+
+  #z-anzahl {
+    height: calc(var(--hoehe) + var(--sp-2));
+    font-size: var(--fs-titel-m);
+  }
+
+  #z-einheit {
+    height: calc(var(--hoehe) + var(--sp-2));
+  }
+}

@@ -1,0 +1,16 @@
+/* Hinweis, wenn nichts zu sehen ist */
+
+.leer {
+  grid-column: 1/-1;
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+  padding: var(--sp-4);
+  border-radius: var(--radius-m);
+  background: var(--bg, var(--hell));
+  color: var(--ink, var(--on));
+
+  strong {
+    font: 700 var(--fs-titel-m) / 1.1 var(--titel);
+  }
+}

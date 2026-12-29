@@ -1,0 +1,82 @@
+/* Alle Karten: Suche, Raster, Sicherung */
+
+.werkzeug {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: center;
+  margin: var(--sp-3) 0 var(--sp-2);
+
+  @media (max-width: 700px) {
+    column-gap: var(--sp-1);
+  }
+}
+
+.suche {
+  flex: 1 1 260px;
+  max-width: 420px;
+
+  /* auf dem Handy eine eigene Zeile, darunter Ernährungsweise und „Gemerkt“ nebeneinander */
+  @media (max-width: 700px) {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+.ernaehrung {
+  flex: 0 1 260px;
+
+  @media (max-width: 700px) {
+    flex: 1 1 0;
+  }
+}
+
+/* Filter „Gemerkt“ */
+#nur-gemerkt {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--hoehe);
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  &[aria-pressed="true"] {
+    --herz: currentColor;
+  }
+}
+
+.raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: var(--sp-3) var(--sp-3);
+  margin-top: var(--sp-3);
+
+  @media (max-width: 700px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2) var(--sp-1);
+  }
+}
+
+.stueck {
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+}
+
+.ablage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  align-items: center;
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-3);
+  border-top: 2px solid var(--linie);
+
+  p {
+    flex: 1 1 320px;
+  }
+}

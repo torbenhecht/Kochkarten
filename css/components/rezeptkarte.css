@@ -1,0 +1,180 @@
+/* Die Rezeptkarte */
+
+/* Karte: alle Maße relativ zur Kartenbreite (cqw), Vorlage 896 x 1355 */
+.karte {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+  border-radius: var(--radius-m);
+}
+
+div.karte {
+  cursor: auto;
+}
+
+.seite {
+  position: relative;
+  display: block;
+  min-height: 151.2cqw;
+  border-radius: var(--karte-radius);
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+a.karte {
+  color: inherit;
+  text-decoration: none;
+
+  .seite {
+    box-shadow: var(--schatten-karte);
+  }
+
+  &:hover .seite {
+    box-shadow: var(--schatten-karte-hover);
+  }
+}
+
+.fleck {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: auto;
+}
+
+.essen {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(17.2 * var(--k));
+  height: 95cqw;
+  display: grid;
+  place-items: center;
+
+  > * {
+    display: block;
+    height: auto;
+    max-height: 92cqw;
+    object-fit: contain;
+    filter: var(--schatten-essen);
+  }
+}
+
+.zeit {
+  position: absolute;
+  left: var(--karte-rand);
+  top: var(--karte-rand);
+  display: grid;
+  gap: calc(1.4 * var(--k));
+  line-height: 1;
+
+  > span {
+    display: flex;
+    align-items: center;
+    gap: calc(2.3 * var(--k));
+
+    &::before {
+      content: "";
+      width: 0.9cqw;
+      align-self: stretch;
+      border-radius: var(--radius-rund);
+      background: var(--main);
+    }
+
+    + span::before {
+      opacity: 0.45;
+    }
+  }
+
+  b {
+    font-weight: 600;
+    font-size: var(--karte-zeit);
+    padding: calc(0.9 * var(--k)) 0;
+  }
+
+  .min {
+    font-weight: 600;
+    font-size: var(--karte-min);
+  }
+
+  .plus {
+    font-size: var(--karte-plus);
+    padding: calc(0.5 * var(--k)) 0;
+  }
+}
+
+.symbol {
+  position: absolute;
+  right: var(--karte-rand);
+  top: var(--karte-rand);
+  width: 6.4cqw;
+  height: 6.4cqw;
+}
+
+.name {
+  position: absolute;
+  left: calc(11.4 * var(--k));
+  right: calc(11.4 * var(--k));
+  top: calc(241.6 * var(--k));
+  height: 34cqw;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  font-family: var(--titel);
+  font-weight: 700;
+  line-height: 1.08;
+
+  b {
+    text-transform: uppercase;
+    letter-spacing: 0.035em;
+    font-size: min(
+      var(--karte-titel),
+      var(--passt)
+    ); /* --passt setzt basis.js, damit lange Wörter auf die Karte passen */
+  }
+
+  i {
+    font-style: normal;
+    font-size: var(--karte-zusatz);
+  }
+}
+
+.balken {
+  position: absolute;
+  left: var(--karte-rand);
+  right: var(--karte-rand);
+  bottom: var(--karte-rand);
+
+  .zeitbalken {
+    --minute: calc((100cqw - 2 * var(--karte-rand)) / 90); /* 90 Minuten füllen die Karte von Rand zu Rand */
+    --dicke: calc(6 * var(--k));
+    --luecke: calc(2 * var(--k));
+  }
+
+  .zeile {
+    justify-content: center;
+  }
+}
+
+.klein-karte .symbol {
+  width: 9cqw;
+  height: 9cqw;
+}
+
+/* kleines Herz unter dem Symbol: dieses Rezept ist gemerkt */
+.gemerkt {
+  --herz: var(--main);
+  position: absolute;
+  color: var(--ink);
+  right: calc(var(--karte-rand) + 11cqw);
+  top: calc(var(--karte-rand) + 0cqw);
+  width: 9cqw;
+  height: 9cqw;
+}

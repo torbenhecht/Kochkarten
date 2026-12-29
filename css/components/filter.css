@@ -1,0 +1,34 @@
+/* Filterchips für die Rubriken */
+
+.zfilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+
+  /* Rubriken als Filter: umrandet, damit sie sich von den Zutaten abheben */
+  button {
+    flex: none;
+    min-height: var(--hoehe-klein);
+    padding: var(--sp-05) var(--sp-2);
+    border: 2px solid var(--rand);
+    border-radius: var(--radius-rund);
+    background: none;
+    font-size: var(--fs-klein);
+    font-weight: 600;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      border-color: var(--on);
+      background: var(--gelb);
+    }
+  }
+
+  @media (max-width: 700px) {
+    /* eine Zeile zum Wischen */
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--sp-2));
+    padding: var(--sp-05) var(--sp-2) var(--sp-1);
+    overflow-x: auto;
+  }
+}

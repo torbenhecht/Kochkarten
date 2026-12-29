@@ -1,0 +1,271 @@
+/* Rezeptseite in der Farbe der Karte. Die d-Bausteine benutzt auch das A4-Blatt zum Drucken. */
+
+.rezept {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--hoehe-kopf)); /* Fenster ohne Kopfzeile */
+  background: var(--bg);
+  color: var(--ink);
+
+  :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  h1 {
+    outline: none;
+    font-size: var(--fs-titel-l);
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+
+  h2 {
+    margin: 0 0 var(--sp-2);
+    font: 700 var(--fs-titel-m) / 1.15 var(--titel);
+  }
+
+  .d-bezug h2 {
+    margin-bottom: var(--sp-1);
+    font-size: var(--fs-titel-s);
+  }
+
+  .btn.dunkel {
+    background: var(--ink);
+  }
+
+  .btn.hell,
+  .chip {
+    background: var(--weiss-knopf);
+    color: var(--ink);
+
+    &:hover {
+      background: var(--weiss-hover);
+      filter: none;
+    }
+  }
+
+  /* bleibt beim Scrollen am unteren Rand */
+  .ed-fuss {
+    margin-top: auto;
+    padding-inline: var(--seitenrand);
+    border-color: color-mix(in srgb, var(--main) 45%, var(--bg));
+    background: var(--bg);
+  }
+}
+
+.r-in {
+  width: 100%;
+  padding-block: var(--sp-3) var(--sp-5);
+}
+
+/* Name und Zusatz in einer Zeile, auf gemeinsamer Grundlinie */
+.d-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  gap: 0 var(--sp-1);
+  min-height: var(--hoehe);
+}
+
+.d-sub {
+  font: 700 var(--fs-titel-s) / 1.2 var(--titel);
+}
+
+.d-zeit {
+  margin-bottom: var(--sp-3);
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-05) var(--sp-3);
+    margin-top: var(--sp-1);
+  }
+
+  /* kleiner Strich davor ordnet den Text dem Balken zu, wie auf der Karte */
+  p span::before {
+    content: "";
+    display: inline-block;
+    width: var(--sp-05);
+    height: 1em;
+    margin-right: var(--sp-1);
+    border-radius: var(--radius-rund);
+    background: var(--main);
+    vertical-align: -0.12em;
+  }
+
+  .warten::before {
+    opacity: 0.45;
+  }
+
+  b {
+    font-weight: 600;
+    font-size: var(--fs-gross);
+  }
+}
+
+.d-bild {
+  container-type: inline-size;
+  width: min(100%, 400px);
+  margin: 0 auto;
+
+  > div {
+    display: grid;
+    place-items: center;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+  }
+
+  img {
+    max-height: 100cqw;
+    object-fit: contain;
+    filter: var(--schatten-essen);
+  }
+
+  @media (max-width: 700px) {
+    width: min(100%, 280px);
+  }
+}
+
+.d-inhalt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--sp-5);
+  align-items: start;
+  margin-top: var(--sp-3);
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+}
+
+.d-links {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.d-zutaten {
+  padding: var(--sp-3) var(--sp-3) var(--sp-3);
+  border-radius: var(--radius-m);
+  background: var(--weiss-flaeche);
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    /* Abstand zwischen den Rubriken */
+    + ul {
+      margin-top: var(--sp-2);
+    }
+  }
+
+  > .btn {
+    width: 100%;
+    margin-top: var(--sp-3);
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 5.2em minmax(0, 1fr);
+    gap: var(--sp-1);
+    overflow-wrap: anywhere;
+  }
+
+  b {
+    font-weight: 600;
+  }
+}
+
+.d-schritte .schritte {
+  margin: var(--sp-05) 0 0;
+  max-width: 62ch;
+  font-size: var(--fs-gross);
+  line-height: 1.42;
+}
+
+.d-rechts {
+  .d-bezug {
+    margin-top: var(--sp-3);
+  }
+}
+
+.d-bezug .chip {
+  text-decoration: none;
+  --e: 1.8px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+
+  span {
+    display: flex;
+  }
+}
+
+/* Überschrift „Zutaten“ mit Personenzahl */
+.z-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-05) var(--sp-2);
+  margin-bottom: var(--sp-2);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.personen {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-05);
+  font-weight: 600;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* kleines Auswahlfeld, das Zeichen liegt darin */
+  &:has(select) svg {
+    position: absolute;
+    left: var(--sp-1);
+    pointer-events: none;
+  }
+
+  select {
+    --chevron-groesse: 20px;
+    --chevron-rand: 8px;
+    width: auto;
+    min-height: var(--hoehe-klein);
+    padding: 0 calc(var(--chevron-groesse) + var(--chevron-rand) + var(--sp-05)) 0 calc(20px + var(--sp-2));
+    border-color: transparent;
+    background-color: var(--weiss-knopf);
+    color: var(--ink);
+    font-weight: 600;
+
+    &:hover {
+      background-color: var(--weiss-hover);
+    }
+  }
+}
+
+/* „Auch Zutaten für …“ */
+.z-dazu {
+  display: grid;
+  gap: var(--sp-05);
+  margin-bottom: var(--sp-2);
+}
+
+.z-hinweis {
+  margin-top: var(--sp-2);
+}

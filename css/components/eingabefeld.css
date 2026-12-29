@@ -1,0 +1,43 @@
+/* Textfelder, Auswahllisten, Häkchen */
+
+input:not([type="checkbox"]),
+select,
+textarea {
+  width: 100%;
+  min-height: var(--hoehe);
+  padding: var(--sp-1) var(--sp-2);
+  border: 2px solid var(--rand);
+  border-radius: var(--radius-s);
+  background: var(--hell);
+  font-size: var(--fs-text);
+}
+
+select {
+  --chevron-groesse: 24px;
+  --chevron-rand: 12px;
+  appearance: none;
+  padding-right: calc(var(--chevron-groesse) + var(--chevron-rand) + var(--sp-05));
+  background: var(--hell) var(--chevron) no-repeat right var(--chevron-rand) center / var(--chevron-groesse);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+textarea {
+  line-height: 1.4;
+  resize: vertical;
+}
+
+input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  accent-color: var(--on);
+}
+
+.haken {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--hoehe-klein);
+  cursor: pointer;
+}

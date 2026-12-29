@@ -1,0 +1,62 @@
+/* Dialoge fahren von unten herein, volle Breite */
+
+@media (max-width: 700px) {
+  /* die Seite dahinter bleibt stehen */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  dialog {
+    &:is(#editor, .auswahl) {
+      width: 100%;
+      max-width: 100%;
+      max-height: calc(100dvh - var(--sp-3));
+      margin: auto 0 0;
+      border-radius: var(--radius-l) var(--radius-l) 0 0;
+      overscroll-behavior: contain;
+      translate: 0 100%;
+      transition:
+        translate 0.34s cubic-bezier(0.22, 0.8, 0.3, 1),
+        overlay 0.34s allow-discrete,
+        display 0.34s allow-discrete;
+
+      &[open] {
+        translate: none;
+
+        /* Start der Bewegung beim Öffnen */
+        @starting-style {
+          translate: 0 100%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    /* alle gleich hoch, damit beim Wechseln nichts springt */
+    &:is(#editor, .auswahl) {
+      height: calc(100dvh - var(--sp-3));
+    }
+
+    &::backdrop {
+      opacity: 0;
+      transition:
+        opacity 0.34s,
+        overlay 0.34s allow-discrete,
+        display 0.34s allow-discrete;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    &[open]::backdrop {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+}

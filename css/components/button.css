@@ -1,0 +1,29 @@
+/* Knöpfe */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hoehe);
+  padding: var(--sp-1) var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-s);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--on);
+  color: var(--auf-dunkel);
+
+  &:hover {
+    filter: brightness(1.12);
+  }
+
+  &.hell {
+    background: var(--hell);
+    color: var(--on);
+
+    &:hover {
+      filter: brightness(0.96);
+    }
+  }
+}

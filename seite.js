@@ -1,0 +1,204 @@
+'use strict';
+/* Alles, was Besucher tun können: filtern, Einkaufsliste, drucken. Gehört zur Bearbeitungsfassung und zur öffentlichen Website. */
+
+/* Das gerade geöffnete Rezept, falls eins offen ist */
+const aktuell = () => { const r = $('#rezept'); return r && !r.hidden ? finde(r.dataset.id) : undefined; };
+/* Auswahl im Zutatenfeld. Sie gilt für das geöffnete Rezept, auch auf der Einkaufsliste und beim Drucken. */
+let wahl = {};
+const wahlFuer = k => wahl.id === k.id ? wahl : (wahl = { id: k.id, personen: k.p, mit: [], gewaehlt: false });
+document.addEventListener('change', e => {
+  const k = aktuell(), t = e.target; if (!k || !t.closest('#rezept .d-zutaten')) return;
+  const w = wahlFuer(k);
+  if (t.id === 'r-personen') w.personen = +t.value;
+  else if (t.dataset.rkarte) { w.mit = t.checked ? [...w.mit, t.dataset.rkarte] : w.mit.filter(id => id !== t.dataset.rkarte); w.gewaehlt = true; }
+  $('#rezept .d-zutaten').innerHTML = zutatenFeld(k, w); $('#' + CSS.escape(t.id)).focus();
+});
+let maleVerwaltung = () => { }; // die Bearbeitungsfassung ergänzt hier Speicherhinweis und Knöpfe
+
+/* ---------- Merken und Teilen ----------
+   Gemerkte Rezepte bleiben im Browser des Besuchers, es wird nichts übertragen. */
+const MERKSPEICHER = 'kochkarten.gemerkt.v1';
+let nurGemerkt = false;
+function ladeGemerkt() { try { const l = JSON.parse(localStorage.getItem(MERKSPEICHER)); gemerkt = Array.isArray(l) ? l.filter(id => typeof id === 'string') : []; } catch { gemerkt = []; } }
+ladeGemerkt();
+function maleHerz() {
+  const k = aktuell(), b = $('#merken'); if (!k || !b) return;
+  const an = gemerkt.includes(k.id); b.setAttribute('aria-pressed', an); b.title = an ? 'Nicht mehr merken' : 'Merken';
+}
+function merke(k) {
+  ladeGemerkt(); const an = !gemerkt.includes(k.id); // frisch laden, falls in einem anderen Tab etwas gemerkt wurde
+  gemerkt = an ? [...gemerkt, k.id] : gemerkt.filter(id => id !== k.id);
+  let ok = true; try { localStorage.setItem(MERKSPEICHER, JSON.stringify(gemerkt)); } catch { ok = false; }
+  maleHerz(); melde(!ok ? 'Dieser Browser kann nichts speichern.' : an ? `${k.name} gemerkt. Auf der Startseite unter „Gemerkt“.` : `${k.name} nicht mehr gemerkt`);
+}
+async function teile(k) {
+  if (!k.url) return melde('Teilen geht auf der veröffentlichten Website. Hier gibt es noch keine Adresse, die andere öffnen können.');
+  const url = $('link[rel=canonical]')?.href || location.href.split('#')[0];
+  if (navigator.share) { try { await navigator.share({ title: ganzerName(k), url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  melde(await kopiere(url) ? 'Link kopiert' : 'Der Link ließ sich nicht kopieren. Du findest ihn in der Adresszeile.');
+}
+
+/* ---------- Sammlung ---------- */
+let art = '';
+function maleSammlung() {
+  $('#arten').innerHTML = artenChips(art);
+  $('#faecher').innerHTML = faecherKarten().map(k => knopf(k, false)).join('');
+  const q = $('#suche').value.trim().toLowerCase();
+  const l = alle().filter(k => (!art || k.cat === art) && (!nurGemerkt || gemerkt.includes(k.id)) && (!$('#ern').value || passtZu(k, $('#ern').value)) && (!q || (k.name + ' ' + k.sub + ' ' + Object.values(k.ing).join(' ')).toLowerCase().includes(q)));
+  const gefiltert = q || $('#ern').value, leerHerz = nurGemerkt && !gefiltert && !art, zahl = alle().filter(k => gemerkt.includes(k.id)).length;
+  $('#nur-gemerkt').setAttribute('aria-pressed', nurGemerkt); $('#gemerkt-zahl').textContent = zahl || '';
+  $('#raster').innerHTML = l.length
+    ? l.map(k => `<div class="stueck">${knopf(k)}</div>`).join('')
+    : `<div class="leer" ${art ? farbe(art) : ''}><strong>${leerHerz ? 'Noch nichts gemerkt' : gefiltert || nurGemerkt ? 'Keine passende Karte' : art ? 'Noch keine Karte in ' + ARTEN[art] : 'Noch keine Karten'}</strong><span>${leerHerz ? 'Öffne ein Rezept und tippe oben rechts auf das Herz.' : gefiltert || nurGemerkt ? 'Ändere die Suche oder die Filter.' : 'Schau bald wieder vorbei.'}</span>${$('#nav-neu') ? '<button class="btn" type="button" data-neu>Karte anlegen</button>' : ''}</div>`;
+  maleVerwaltung();
+}
+
+/* ---------- Zurück zum vorigen Rezept ----------
+   weg merkt sich die Rezepte, über deren Verweise man gekommen ist, z. B. Lasagne > Béchamel.
+   Er gilt nur für diesen Tab und beginnt auf der Startseite neu. */
+const WEG = 'kochkarten.weg', rollstand = {};
+let weg = [];
+try { weg = JSON.parse(sessionStorage.getItem(WEG)) || []; if (!Array.isArray(weg)) weg = []; } catch { }
+function setzeWeg(l) { weg = l; try { sessionStorage.setItem(WEG, JSON.stringify(l)); } catch { } }
+function maleWeg() {
+  const k = aktuell(), i = k ? weg.lastIndexOf(k.id) : -1;
+  setzeWeg(i < 0 ? (k ? [k.id] : []) : weg.slice(0, i + 1)); // auch nach der Zurück-Taste des Browsers richtig
+  const davor = finde(weg.at(-2));
+  const knopf = $('#nav-alle'); if (!knopf || !k) return; // in der Kopfzeile: „Alle Karten“ oder zurück zum vorigen Rezept
+  knopf.href = davor ? link(davor) : PFAD + '#sammlung';
+  knopf.innerHTML = '<span class="pfeil" aria-hidden="true">←</span>' + (davor ? `<span class="mini" ${farbe(davor.cat)}>${zeichen([davor])}</span><span class="text"><span class="lang">Zurück zu </span>${esc(davor.name)}</span>` : 'Alle Karten');
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('#rezept a, #nav-alle'), k = aktuell(); if (!a || !k || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const ziel = alle().find(v => link(v) === a.getAttribute('href')); if (!ziel) return;
+  if (weg.at(-2) === ziel.id) { e.preventDefault(); history.back(); return; } // dorthin zurück, wo man herkam, auch an dieselbe Stelle
+  rollstand[k.id] = scrollY; setzeWeg([...weg, ziel.id]);
+});
+addEventListener('pageshow', e => { // auch wenn der Browser die Seite beim Zurückgehen aus dem Zwischenspeicher holt
+  maleWeg(); ladeGemerkt(); maleHerz();
+  if ($('#raster') && (gemerkt.length || e.persisted)) maleSammlung();
+});
+
+/* ---------- Zeitbalken auf der Rezeptseite ----------
+   Hier ist eine Minute immer gleich viele Pixel lang (--zeit-minute). Wie viele in eine Zeile passen, ergibt die Breite. */
+function maleZeit() {
+  const box = $('#rezept .d-zeit'), k = aktuell(); if (!box || !k || !box.clientWidth) return;
+  const minute = parseFloat(getComputedStyle(box).getPropertyValue('--zeit-minute')) || 3.2;
+  box.firstElementChild.outerHTML = zeitbalken(k, Math.max(30, Math.floor(box.clientWidth / minute)));
+}
+let rezeptBreite = 0;
+if ($('#rezept')) new ResizeObserver(() => { // Fenster verändert oder Handy gedreht
+  const b = $('#rezept').clientWidth; if (b === rezeptBreite) return;
+  rezeptBreite = b; maleZeit();
+}).observe($('#rezept'));
+
+/* ---------- Drucken: das geöffnete Rezept füllt ein A4-Blatt, siehe css/bereiche/druck.css ---------- */
+const BLATT_HOEHE = 1115; // A4 hat bei 96 dpi 1123 Pixel, etwas Luft für Rundungen
+const STUFE_MAX = 1.13; // größte Schrift: Zubereitung 14pt, Zutaten 12,7pt
+function maleBlatt() {
+  const k = aktuell(), blatt = $('#druck');
+  if (!k) { blatt.innerHTML = ''; return false; }
+  const { art, zeiten, zutaten, zutatenTitel, bild, schritte } = kartenTeile(k, wahlFuer(k));
+  blatt.dataset.farbe = k.cat;
+  blatt.innerHTML = `<header><div class="d-name"><h1>${esc(k.name)}</h1>${k.sub ? `<p class="d-sub">${esc(k.sub)}</p>` : ''}</div>${art}</header>
+<div class="d-inhalt"><div class="d-links">${bild}${zutaten ? `<section class="d-zutaten">${zutatenTitel}${zutaten}</section>` : ''}</div>
+<div class="d-rechts">${zeiten}${schritte}</div></div>`;
+  document.documentElement.style.setProperty('--druck-grund', getComputedStyle(blatt).getPropertyValue('--bg'));
+  const zeit = blatt.querySelector('.d-zeit');
+  blatt.style.removeProperty('--stufe-schritte');
+  /* So groß wie möglich, sodass alles auf ein Blatt passt. Reicht die kleinste Stufe nicht, geht es auf dem nächsten Blatt weiter. */
+  for (const stufe of [STUFE_MAX, 1.1, 1.05, 1, .95, .9, .85, .8]) {
+    blatt.style.setProperty('--stufe', stufe);
+    if (zeit) zeit.firstElementChild.outerHTML = zeitbalken(k, Math.max(30, Math.floor(zeit.clientWidth / 3.2)));
+    if (blatt.scrollHeight > BLATT_HOEHE) continue;
+    const schrift = n => blatt.style.setProperty('--stufe-schritte', n);
+    for (let n = STUFE_MAX; n > stufe; n -= .03) { schrift(n.toFixed(2)); if (blatt.scrollHeight <= BLATT_HOEHE) return true; } // freien Platz rechts nutzen
+    schrift(stufe); return true;
+  }
+  blatt.style.setProperty('--stufe', 1); // mehrere Blätter: dann in normaler Größe
+  return true;
+}
+async function drucke() {
+  if (!maleBlatt()) return;
+  await Promise.all([...$('#druck').querySelectorAll('img')].map(b => b.decode().catch(() => { })));
+  print();
+}
+let titelVorher = '';
+addEventListener('beforeprint', () => { // auch beim Drucken über das Browsermenü
+  if (maleBlatt()) { titelVorher = document.title; document.title = ganzerName(aktuell()); } // wird zum Dateinamen des PDFs
+});
+addEventListener('afterprint', () => { if (titelVorher) document.title = titelVorher; titelVorher = ''; });
+
+/* ---------- Einkaufsliste: Zutaten kopieren oder an Apple „Erinnerungen“ übergeben ---------- */
+const KURZBEFEHL = 'Kochkarten Einkauf'; // so muss der Kurzbefehl auf iPhone und Mac heißen
+let einkauf = null; // weg: abgewählte Zutaten. Am Anfang alle, die als „immer zu Hause“ markiert sind
+const mengeText = z => z.m ? [z.m, EINHEITEN[z.e][wert(z.m) <= 1 ? 0 : 1]].filter(Boolean).join(' ') : '';
+const einkaufZeile = z => z.p + (z.m ? ', ' + mengeText(z) : ''); // Name zuerst, dann sortiert „Erinnerungen“ besser ein
+function oeffneEinkauf(id) {
+  const k = finde(id), dazu = mitZutaten(k), w = wahlFuer(k); // verknüpfte Karten sind dabei, außer man hat im Rezept selbst gewählt
+  einkauf = { k, dazu, personen: w.personen, mit: new Set(w.gewaehlt ? w.mit : dazu.map(v => v.id)), weg: new Set(alleZutaten().filter(z => z.v).flatMap(z => [z.s.toLowerCase(), z.p.toLowerCase()])) };
+  $('#e-meldung').textContent = ''; $('#e-anleitung').open = false;
+  $('#e-personen').innerHTML = w.personen ? PERSON + `<span class="vh">für Personen: </span>${w.personen}` : '';
+  $('#einkauf').showModal(); history.pushState({ einkauf: 1 }, ''); maleEinkauf(); $('#e-inhalt').scrollTop = 0;
+}
+/* Die Zurück-Taste schließt nur die Einkaufsliste und bleibt beim Rezept */
+addEventListener('popstate', () => { if ($('#einkauf').open) $('#einkauf').close(); });
+$('#einkauf').addEventListener('close', () => { if (history.state?.einkauf) history.back(); });
+const einkaufListe = () => zutatenListe(einkauf.k, { personen: einkauf.personen, mit: [...einkauf.mit] });
+function maleEinkauf() {
+  const l = einkaufListe(), dabei = z => !einkauf.weg.has(z.p.toLowerCase());
+  $('#e-karten').innerHTML = einkauf.dazu.map(v => auchFuer(v, einkauf.mit.has(v.id), 'ek-' + esc(v.id), 'data-ekarte')).join('');
+  $('#e-liste').innerHTML = Object.entries(GRUPPEN).map(([g, name]) => {
+    const t = l.map((z, i) => [z, i]).filter(([z]) => z.g === g);
+    return t.length ? `<section><h3>${esc(name)}</h3>${t.map(([z, i]) => `<label class="haken" for="ez-${i}"><input type="checkbox" id="ez-${i}" data-ezutat="${esc(z.p)}"${dabei(z) ? ' checked' : ''}><span>${esc(z.p)}</span><b>${esc(mengeText(z))}</b></label>`).join('')}</section>` : '';
+  }).join('');
+  const n = l.filter(dabei).length;
+  $('#e-anzahl').textContent = n === 1 ? '1 Zutat ausgewählt' : `${n} Zutaten ausgewählt`;
+  for (const b of ['#e-kopieren', '#e-senden']) $(b).disabled = !n;
+}
+const einkaufText = () => einkaufListe().filter(z => !einkauf.weg.has(z.p.toLowerCase())).map(einkaufZeile).join('\n');
+async function kopiere(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* ohne https gesperrt, dann der alte Weg */ }
+  const t = document.createElement('textarea'); t.value = text; t.className = 'vh'; (document.querySelector('dialog[open]') || document.body).append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { } t.remove(); return ok;
+}
+$('#einkauf').addEventListener('change', e => {
+  const d = e.target.dataset, an = e.target.checked, id = e.target.id;
+  if (d.ekarte) an ? einkauf.mit.add(d.ekarte) : einkauf.mit.delete(d.ekarte);
+  else if (d.ezutat) {
+    const n = d.ezutat.toLowerCase(); an ? einkauf.weg.delete(n) : einkauf.weg.add(n);
+  }
+  $('#e-meldung').textContent = ''; maleEinkauf(); $('#' + CSS.escape(id)).focus();
+});
+$('#e-kopieren').addEventListener('click', async () => {
+  $('#e-meldung').textContent = await kopiere(einkaufText()) ? 'Kopiert. Öffne deine Liste in „Erinnerungen“ und füge ein.' : 'Kopieren hat nicht geklappt. Erlaube der Seite den Zugriff auf die Zwischenablage.';
+});
+$('#e-senden').addEventListener('click', () => {
+  $('#e-meldung').textContent = 'Passiert nichts? Richte zuerst den Kurzbefehl ein, die Anleitung steht oben.';
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(einkaufText())}`;
+});
+$('#e-senden').hidden = $('#e-anleitung').hidden = !/Mac|iPhone|iPad/.test(navigator.userAgent); // Kurzbefehle gibt es nur bei Apple
+$('#e-name').textContent = KURZBEFEHL;
+
+/* ---------- Meldung ---------- */
+let uhr;
+function melde(text, aktion, tu) {
+  const t = $('#toast'); clearTimeout(uhr); t.textContent = '';
+  (document.querySelector('dialog[open]') || document.body).append(t); // sonst läge die Meldung hinter dem Dialog
+  t.append(text); if (aktion) { const b = document.createElement('button'); b.type = 'button'; b.textContent = aktion; b.onclick = () => { t.textContent = ''; tu(); }; t.append(b); }
+  uhr = setTimeout(() => { t.textContent = ''; }, aktion ? 9000 : 3500);
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if ('zu' in d) b.closest('dialog').close();
+  else if (d.einkauf) oeffneEinkauf(d.einkauf);
+  else if ('drucken' in d) drucke();
+  else if ('merken' in d) merke(aktuell());
+  else if ('teilen' in d) teile(aktuell());
+  else if (b.id === 'nur-gemerkt') { nurGemerkt = !nurGemerkt; maleSammlung(); }
+  else if ('art' in d) { art = d.art; maleSammlung(); $(`[data-art="${art}"]`).focus(); }
+});
+if ($('#sammlung')) for (const id of ['suche', 'ern']) $('#' + id).addEventListener('input', maleSammlung);
+maleZeit();

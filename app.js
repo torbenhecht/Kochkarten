@@ -1,0 +1,629 @@
+'use strict';
+/* Bearbeitungsfassung: Speicher, Editor, Einstellungen und Ansichten. Wird nicht veröffentlicht. */
+
+const optionen = o => Object.entries(o).map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
+
+/* ---------- Speicher ----------
+   Ausgangspunkt sind die Karten aus karten.js. Neue, geänderte und gelöschte Karten merkt sich der Browser,
+   sodass sich jede Karte bearbeiten und löschen lässt. */
+const SPEICHER = 'kochkarten.eigene.v1';
+const GELOESCHT = 'kochkarten.geloescht.v1';
+let speicherOk = true;
+function ladeEigene() {
+  try { geaendert = JSON.parse(localStorage.getItem(SPEICHER) || '[]').map(pruefe).filter(Boolean); }
+  catch { geaendert = []; }
+  try { geloescht = JSON.parse(localStorage.getItem(GELOESCHT) || '[]').filter(id => typeof id === 'string'); }
+  catch { geloescht = []; }
+}
+function speichere() {
+  try { localStorage.setItem(SPEICHER, JSON.stringify(geaendert)); localStorage.setItem(GELOESCHT, JSON.stringify(geloescht)); speicherOk = true; }
+  catch { speicherOk = false; }
+  return speicherOk;
+}
+function uebernimm(k) { // neue Karte vorn einreihen, bestehende ersetzen
+  const i = geaendert.findIndex(a => a.id === k.id);
+  if (i < 0) geaendert.unshift(k); else geaendert[i] = k;
+  geloescht = geloescht.filter(id => id !== k.id);
+}
+function loesche(id) { // gibt eine Funktion zurück, die das Löschen rückgängig macht
+  const i = geaendert.findIndex(k => k.id === id), k = geaendert[i];
+  if (k) geaendert.splice(i, 1);
+  if (istStart(id)) geloescht.push(id);
+  speichere();
+  return () => { geloescht = geloescht.filter(x => x !== id); if (k) geaendert.splice(i, 0, k); speichere(); };
+}
+maleVerwaltung = () => {
+  $('#status').textContent = speicherOk ? 'Neue und geänderte Karten liegen nur in diesem Browser. Mit der Datei rezepte.json bringst du sie auf die Website und auf andere Geräte.'
+    : 'Dieser Browser kann gerade nichts speichern. Speichere deine Rezepte als Datei, bevor du die Seite schließt.';
+  $('#sichern').hidden = !geaendert.length && !geloescht.length && ![zGeaendert, zGeloescht, eGeaendert, eGeloescht, sGeaendert, sGeloescht, rGeaendert, rGeloescht].some(l => l.length);
+};
+
+/* ---------- Editor ---------- */
+let liste = [], gewaehlt = null; // Zutaten im Editor und die im Fenster gewählte
+let entwurf = null, original = '', seite = 1; // seite: 1 = Basisdaten, 2 = Zutaten, 3 = Schritte
+const FELDER = { 'f-name': 'name', 'f-sub': 'sub', 'f-t': 't', 'f-x': 'x', 'f-p': 'p', 'f-sym': 'sym' };
+const leereKarte = cat => ({ name: '', sub: '', cat: cat || 'haupt', t: '', x: '', p: '', sym: '', ern: [], ing: {}, steps: '', bild: '', breite: 80 });
+function bearbeite(k, titel, start) {
+  entwurf = { ...structuredClone(k), ern: ernaehrung(k) }; original = start ?? JSON.stringify(entwurf);
+  $('#ed-titel').textContent = titel || 'Karte anlegen'; $('#f-fehler').textContent = '';
+  for (const [id, f] of Object.entries(FELDER)) $('#' + id).value = entwurf[f] || '';
+  liste = leseListe(entwurf.ing); maleListe();
+  schritte = zeilen(entwurf.steps); sRest = ''; maleSchritte();
+  if (!$('#editor').open) $('#editor').showModal();
+  zeigeSeite(1);
+}
+function zeigeSeite(n) {
+  seite = n;
+  for (const s of [1, 2, 3]) { $('#schritt-' + s).hidden = s !== n; $('#seite-' + s).setAttribute('aria-pressed', s === n); }
+  $('#f-abbruch').hidden = n > 1; $('#f-zurueck').hidden = n === 1;
+  $('#f-direkt').hidden = n === 3 || !entwurf.id; // bestehende Karten lassen sich in jedem Schritt speichern
+  $('#f-weiter').textContent = ['Weiter zu den Zutaten', 'Weiter zu den Schritten', 'Karte speichern'][n - 1];
+  maleEntwurf(); $('#editor').scrollTop = 0; $(['#f-name', '#f-zutat', '#f-schritt'][n - 1]).focus({ preventScroll: true });
+}
+function vorschauFeld(k) { // Schritt 2 zeigt nur die Zutaten, Schritt 3 nur die Zubereitung
+  const { zutaten, zutatenTitel, schritte } = kartenTeile(k);
+  return seite === 2 ? `<div class="v-feld d-zutaten" ${farbe(k.cat)}>${zutatenTitel}${zutaten || '<p>Noch keine Zutaten eingetragen.</p>'}</div>` : `<div class="v-feld" ${farbe(k.cat)}>${schritte}</div>`;
+}
+function maleEntwurf() {
+  const k = { ...entwurf, t: +entwurf.t || 0, x: +entwurf.x || 0, p: +entwurf.p || 0 };
+  $('#f-arten').innerHTML = Object.entries(ARTEN).map(([id, name]) => `<button type="button" class="chip" id="fa-${id}" data-fart="${id}" ${farbe(id)} aria-pressed="${k.cat === id}">${name}</button>`).join('');
+  $('#f-ern').innerHTML = Object.entries(ERNAEHRUNG).map(([id, e]) => `<button type="button" class="chip" id="fe-${id}" data-fern="${id}" aria-pressed="${k.ern.includes(id)}">${esc(e.name)}</button>`).join('');
+  $('#vorschau').innerHTML = seite === 1 ? `<div class="karte">${vorne(k)}</div>` : vorschauFeld(k);
+  for (const a of $('#vorschau').querySelectorAll('a')) a.removeAttribute('href'); // in der Vorschau nicht klickbar
+  $('#f-bildweg').hidden = !k.bild; $('#f-bildwahl').textContent = k.bild ? 'Anderes Bild wählen' : 'Bild wählen';
+}
+function pruefeName() {
+  const name = entwurf.name.trim();
+  const fehler = !name ? 'Gib der Karte einen Namen.' : /[\[\]]/.test(name) ? 'Eckige Klammern sind im Namen nicht möglich.' : alle().some(k => k.id !== entwurf.id && gleich(k.name, name)) ? 'Diesen Namen gibt es schon. Wähle einen anderen, damit Verweise eindeutig bleiben.' : '';
+  $('#f-fehler').textContent = fehler; if (fehler) { if (seite !== 1) zeigeSeite(1); $('#f-name').focus(); }
+  return !fehler;
+}
+function sichereEntwurf() {
+  if (!pruefeName()) return;
+  const k = pruefe(entwurf), vorher = finde(k.id)?.name, alt = [geaendert.slice(), geloescht.slice()];
+  uebernimm(k);
+  if (vorher && vorher !== k.name) for (const a of alle()) { // Verweise in anderen Karten mit umbenennen
+    const steps = a.steps.replace(/\[([^\]\n]+)\]/g, (g, n) => gleich(n, vorher) ? `[${k.name}]` : g);
+    if (steps !== a.steps) uebernimm({ ...a, steps });
+  }
+  if (!speichere() && k.bild) { [geaendert, geloescht] = alt; speichere(); zeigeSeite(1); $('#f-fehler').textContent = 'Der Speicher im Browser ist voll. Entferne das Bild oder lösche eine andere Karte mit Bild.'; $('#f-fehler').scrollIntoView({ block: 'center' }); return; }
+  entwurf = null; $('#editor').close(); art = ''; $('#suche').value = ''; $('#ern').value = ''; nurGemerkt = false;
+  maleSammlung(); if (location.hash === link(k)) zeigeAnsicht(); else location.hash = link(k);
+  melde('Karte gespeichert');
+}
+$('#editor').addEventListener('close', () => {
+  if (!entwurf) return; const e = entwurf, s = original, t = $('#ed-titel').textContent; entwurf = null;
+  if (JSON.stringify(e) !== s) melde('Änderungen verworfen', 'Zurückholen', () => bearbeite(e, t, s));
+});
+/* Eigene Bilder: höchstens 700 Pixel groß und als WebP gespeichert, damit viele Karten in den Speicher passen */
+const BILD_MAX = 700, BILD_ZEICHEN = 200000; // 200.000 Zeichen sind etwa 150 KB
+let webpLader;
+const ladeWebp = () => webpLader ||= new Promise((gut, schlecht) => { // nur für Browser wie Safari, die selbst kein WebP schreiben
+  const s = document.createElement('script'); s.src = 'bibliothek/webp.js'; s.onload = gut; s.onerror = () => { webpLader = null; s.remove(); schlecht(); };
+  document.head.append(s);
+});
+async function alsWebp(c) {
+  let url = '';
+  for (const q of [.82, .7, .55]) { // erst bei großen Dateien stärker komprimieren
+    url = c.toDataURL('image/webp', q);
+    if (!url.startsWith('data:image/webp')) {
+      await ladeWebp();
+      const daten = await macheWebp(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
+      url = await new Promise((gut, schlecht) => { const l = new FileReader(); l.onload = () => gut(l.result); l.onerror = schlecht; l.readAsDataURL(new Blob([daten], { type: 'image/webp' })); });
+    }
+    if (url.length <= BILD_ZEICHEN) break;
+  }
+  return url;
+}
+async function nimmBild(datei) {
+  if (!datei) return;
+  const url = URL.createObjectURL(datei), karte = entwurf;
+  try {
+    const b = new Image(); b.src = url; await b.decode();
+    const f = Math.min(1, BILD_MAX / Math.max(b.naturalWidth, b.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(b.naturalWidth * f)); c.height = Math.max(1, Math.round(b.naturalHeight * f));
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height);
+    const bild = await alsWebp(c).catch(() => c.toDataURL('image/png')); // zur Not ohne WebP
+    if (!entwurf || entwurf !== karte) return; // Editor inzwischen geschlossen
+    entwurf.bild = bild; entwurf.breite = 82; entwurf.dreh = 0; $('#f-fehler').textContent = ''; maleEntwurf();
+  } catch { $('#f-fehler').textContent = 'Dieses Bild lässt sich nicht öffnen. Nimm eine PNG-, JPG- oder WebP-Datei.'; $('#f-fehler').scrollIntoView({ block: 'center' }); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- Einheiten und Symbole ----------
+   Ausgangspunkt sind zutaten.js und die Liste SYMBOLE. Änderungen aus den Einstellungen merkt sich der Browser.
+   EINHEITEN und SYMBOLE enthalten immer den aktuellen Stand. Die Kennung bleibt beim Umbenennen gleich. */
+const ESPEICHER = 'kochkarten.einheiten.v1', SSPEICHER = 'kochkarten.symbole.v1';
+const einheitName = e => e === 'Stück' ? e : EINHEITEN[e]?.[0] || e;
+function sichere(ort, geaendert, geloescht) { try { localStorage.setItem(ort, JSON.stringify({ geaendert, geloescht })); return true; } catch { return false; } }
+function speichereEinheiten() { baueEinheiten(); return sichere(ESPEICHER, eGeaendert, eGeloescht); }
+function maleSymbole() { $('#eigene-symbole').innerHTML = symbolVorlagen(); $('#f-sym').innerHTML = optionen(SYMBOLE); }
+function speichereSymbole() { baueSymbole(); maleSymbole(); return sichere(SSPEICHER, sGeaendert, sGeloescht); }
+const RSPEICHER = 'kochkarten.ernaehrung.v1';
+function speichereErnaehrungen() { baueErnaehrung(); $('#ern').innerHTML = ernaehrungsWahl(); return sichere(RSPEICHER, rGeaendert, rGeloescht); }
+const ersetze = (l, z) => l.some(x => x.id === z.id) ? l.map(x => x.id === z.id ? z : x) : [...l, z];
+function uebernimmEinheit(id, [s, p]) { eGeaendert = ersetze(eGeaendert, { id, s, p }); eGeloescht = eGeloescht.filter(x => x !== id); return speichereEinheiten(); }
+function uebernimmSymbol(z) { sGeaendert = ersetze(sGeaendert, z); sGeloescht = sGeloescht.filter(x => x !== z.id); return speichereSymbole(); }
+function loescheEinheit(id) { // wie beim Löschen von Karten: gibt eine Funktion zurück, die es rückgängig macht
+  const alt = [eGeaendert, eGeloescht];
+  eGeaendert = eGeaendert.filter(z => z.id !== id); if (Object.hasOwn(E_START, id)) eGeloescht = [...eGeloescht, id]; speichereEinheiten();
+  return () => { [eGeaendert, eGeloescht] = alt; speichereEinheiten(); };
+}
+function uebernimmErnaehrung(z) { rGeaendert = ersetze(rGeaendert, z); rGeloescht = rGeloescht.filter(x => x !== z.id); return speichereErnaehrungen(); }
+function loescheErnaehrung(id) {
+  const alt = [rGeaendert, rGeloescht];
+  rGeaendert = rGeaendert.filter(z => z.id !== id); if (Object.hasOwn(R_START, id)) rGeloescht = [...rGeloescht, id]; speichereErnaehrungen();
+  return () => { [rGeaendert, rGeloescht] = alt; speichereErnaehrungen(); };
+}
+function loescheSymbol(id) {
+  const alt = [sGeaendert, sGeloescht];
+  sGeaendert = sGeaendert.filter(z => z.id !== id); if (Object.hasOwn(S_START, id)) sGeloescht = [...sGeloescht, id]; speichereSymbole();
+  return () => { [sGeaendert, sGeloescht] = alt; speichereSymbole(); };
+}
+try { [eGeaendert, eGeloescht] = leseEinheiten(JSON.parse(localStorage.getItem(ESPEICHER))); } catch { }
+try { [sGeaendert, sGeloescht] = leseSymbole(JSON.parse(localStorage.getItem(SSPEICHER))); } catch { }
+try { [rGeaendert, rGeloescht] = leseErnaehrung(JSON.parse(localStorage.getItem(RSPEICHER))); } catch { }
+baueEinheiten(); baueSymbole(); maleSymbole(); baueErnaehrung();
+
+/* ---------- Zutaten: Katalog, Liste im Editor, Auswahlfenster ---------- */
+const ZSPEICHER = 'kochkarten.zutaten.v2';
+try { [zGeaendert, zGeloescht] = leseZutaten(JSON.parse(localStorage.getItem(ZSPEICHER) || localStorage.getItem('kochkarten.zutaten.v1'))); } catch { }
+function speichereZutaten() { try { localStorage.setItem(ZSPEICHER, JSON.stringify({ geaendert: zGeaendert, geloescht: zGeloescht })); } catch { speicherOk = false; } }
+function uebernimmZutat(z) {
+  const i = zGeaendert.findIndex(x => x.id === z.id);
+  if (i < 0) zGeaendert.push(z); else zGeaendert[i] = z;
+  zGeloescht = zGeloescht.filter(id => id !== z.id); speichereZutaten();
+}
+function loescheZutat(id) { // gibt eine Funktion zurück, die das Löschen rückgängig macht
+  const z = zGeaendert.find(x => x.id === id);
+  zGeaendert = zGeaendert.filter(x => x.id !== id); if (imKatalog(id)) zGeloescht.push(id); speichereZutaten();
+  return () => { zGeloescht = zGeloescht.filter(x => x !== id); if (z) zGeaendert.push(z); speichereZutaten(); };
+}
+/* Anzahl: 0,5 und 1/2 werden zu ½, alles außer Zahlen fällt weg */
+const BRUCH = { '25': '¼', '5': '½', '50': '½', '75': '¾', '1/4': '¼', '1/2': '½', '3/4': '¾', '1/3': '⅓', '2/3': '⅔' };
+function saubereAnzahl(t) {
+  t = String(t).replace(/[^\d.,\/¼½¾⅓⅔\s–-]/g, '').trim().replace(/\s*[-–]\s*/g, '–');
+  t = t.replace(/(\d+)?\s*(?<!\d)([123]\/[234])$/, (a, ganz, b) => (ganz || '') + (BRUCH[b] || b)).replace(/\s+/g, '');
+  t = t.replace(/^(\d*)[.,](25|50?|75)$/, (_, ganz, b) => (+ganz ? +ganz : '') + BRUCH[b]).replace('.', ',');
+  return /^[\d¼½¾⅓⅔]/.test(t) && !/^0+$/.test(t) ? t.slice(0, 9) : '';
+}
+function alsZutaten(l) { // Liste wieder in die Rubriken der Karte schreiben
+  const ing = {};
+  for (const g in GRUPPEN) { const t = l.filter(z => z.g === g); if (t.length) ing[g] = t.map(alsText).join('\n'); }
+  return ing;
+}
+const schreibeListe = () => { entwurf.ing = alsZutaten(liste); };
+function einheitenWahl(u, aktiv) {
+  const o = e => `<option value="${esc(e)}"${e === aktiv ? ' selected' : ''}>${esc(einheitName(e))}</option>`, passend = [...new Set([...u, aktiv])].filter(Boolean);
+  return `<optgroup label="Passend">${passend.map(o).join('')}</optgroup><optgroup label="Weitere">${Object.keys(EINHEITEN).filter(e => !passend.includes(e)).map(o).join('')}</optgroup>`;
+}
+function maleListe() {
+  $('#f-zutaten').innerHTML = liste.length ? Object.entries(GRUPPEN).map(([g, name]) => {
+    const l = liste.map((z, i) => [z, i]).filter(([z]) => z.g === g);
+    return l.length ? `<div><h3>${esc(name)}</h3>${l.map(([z, i]) => `<div class="zzeile"><input id="zm-${i}" value="${esc(z.m)}" inputmode="decimal" autocomplete="off" aria-label="Anzahl ${esc(z.p)}"><select id="ze-${i}" aria-label="Einheit ${esc(z.p)}">${einheitenWahl(z.u, z.e)}</select><span>${esc(z.p)}</span><button class="zu" type="button" data-zweg="${i}" aria-label="${esc(z.p)} entfernen">${KREUZ}</button></div>`).join('')}</div>` : '';
+  }).join('') : '<p>Noch keine Zutaten auf der Karte.</p>';
+}
+/* Schritt 1 im Auswahlfenster: Zutat wählen */
+let zFilter = ''; // gewählte Rubrik, leer = alle
+function oeffneWahl() { zFilter = ''; $('#zutatwahl').showModal(); zeigeWahl(); }
+function zeigeWahl(meldung = '') {
+  gewaehlt = null;
+  $('#z-titel').textContent = 'Zutat wählen';
+  $('#z-inhalt').innerHTML = `<div class="zsuche"><label for="z-suche"><span class="vh">Zutat suchen</span><input id="z-suche" type="search" placeholder="Zutat suchen" autocomplete="off"></label><div class="zfilter" id="z-filter" role="group" aria-label="Rubrik"></div></div><div id="z-treffer"></div>`;
+  $('#z-fuss').innerHTML = `<p class="klein" role="status">${esc(meldung)}</p><button class="btn dunkel" type="button" data-zu>Fertig</button>`;
+  $('#z-filter').innerHTML = [['', 'Alle'], ...Object.entries(GRUPPEN)].map(([g, name]) => `<button type="button" data-zfilter="${g}">${esc(name)}</button>`).join('');
+  maleTreffer(); $('#z-filter [aria-pressed="true"]').scrollIntoView({ block: 'nearest', inline: 'center' }); $('#z-inhalt').scrollTop = 0; $('#z-suche').focus({ preventScroll: true });
+}
+function treffer() {
+  const q = $('#z-suche').value.trim().toLowerCase(), vorn = z => +(z.p.toLowerCase().startsWith(q) || z.s.toLowerCase().startsWith(q));
+  return alleZutaten().filter(z => (!zFilter || z.g === zFilter) && (!q || z.s.toLowerCase().includes(q) || z.p.toLowerCase().includes(q))).sort((a, b) => vorn(b) - vorn(a) || a.p.localeCompare(b.p, 'de'));
+}
+function maleTreffer() {
+  const q = $('#z-suche').value.trim(), l = treffer();
+  const chip = z => { const drauf = liste.some(x => gleich(x.p, z.p)); return `<button type="button" class="chip${drauf ? ' drauf' : ''}" data-zutat="${esc(z.p)}"${drauf ? ' aria-label="' + esc(z.p) + ', schon auf der Karte"' : ''}>${esc(z.p)}</button>`; };
+  const neuKnopf = q && !findeZutat(q) ? `<div class="zneu"><button type="button" class="btn dunkel" id="z-neu">„${esc(q)}“ neu anlegen</button></div>` : '';
+  $('#z-treffer').innerHTML = `<section class="chips">${l.map(chip).join('')}</section>` + neuKnopf;
+  for (const b of $('#z-filter').children) b.setAttribute('aria-pressed', b.dataset.zfilter === zFilter);
+}
+/* Schritt 2: Einheit steht schon da, nur noch die Anzahl eingeben */
+function waehle(z, neu) {
+  const i = liste.findIndex(x => gleich(x.p, z.p)), da = liste[i];
+  gewaehlt = { ...z, i, neu };
+  $('#z-titel').textContent = neu ? 'Neue Zutat' : da ? 'Anzahl ändern' : 'Wie viel?';
+  $('#z-inhalt').innerHTML = `<div class="zmenge"><p class="name-gross">${esc(z.p)}</p>
+${neu ? `<label for="z-gruppe">Gruppe<select id="z-gruppe">${Object.entries(GRUPPEN).map(([g, n]) => `<option value="${g}"${g === z.g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
+<div class="paar"><label for="z-anzahl">Anzahl<input id="z-anzahl" inputmode="decimal" autocomplete="off" placeholder="z. B. 2" value="${esc(da ? da.m : '')}"></label><label for="z-einheit">Einheit<select id="z-einheit">${neu ? optionen(Object.fromEntries(Object.keys(EINHEITEN).map(e => [e, einheitName(e)]))) : einheitenWahl(z.u, da ? da.e : z.u[0])}</select></label></div>
+<p class="klein">Ohne Anzahl steht nur der Name auf der Karte.</p></div>`;
+  $('#z-fuss').innerHTML = `<p></p><button class="btn hell" type="button" id="z-zurueck">Zurück</button><button class="btn dunkel" type="submit">${da ? 'Übernehmen' : 'Hinzufügen'}</button>`;
+  $('#z-inhalt').scrollTop = 0; $('#z-anzahl').focus(); $('#z-anzahl').select();
+}
+function neueZutat() {
+  const n = $('#z-suche').value.trim().replace(/^[\d\s.,]+/, '').slice(0, 40); if (!n) return;
+  if (findeZutat(n)) return waehle(findeZutat(n));
+  waehle({ g: zFilter || Object.keys(sortiereZutaten(n))[0], s: n, p: n, u: ['Stück'] }, true);
+}
+$('#zform').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!gewaehlt) { const q = $('#z-suche').value.trim(), l = treffer(); if (q) { const z = findeZutat(q) || l[0]; z ? waehle(z) : neueZutat(); } return; }
+  const { i, neu, id, ...z } = gewaehlt;
+  z.m = saubereAnzahl($('#z-anzahl').value); z.e = $('#z-einheit').value;
+  if (!z.m && $('#z-anzahl').value.trim()) { $('#z-anzahl').value = ''; $('#z-anzahl').placeholder = 'Bitte eine Zahl'; return; }
+  if (neu) { z.g = $('#z-gruppe').value; z.u = [z.e]; uebernimmZutat({ id: neueId(), g: z.g, s: z.s, p: z.p, u: z.u }); }
+  if (i < 0) liste.push(z); else liste[i] = { ...liste[i], m: z.m, e: z.e };
+  schreibeListe(); maleListe(); maleEntwurf(); zeigeWahl(`${alsText(z)} ${i < 0 ? 'hinzugefügt' : 'übernommen'}`);
+});
+$('#zform').addEventListener('input', e => { if (e.target.id === 'z-suche') { zFilter = ''; maleTreffer(); } }); // Suche geht immer über alle Rubriken
+$('#zform').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('zfilter' in b.dataset) { zFilter = b.dataset.zfilter; maleTreffer(); $('#z-inhalt').scrollTop = 0; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  else if (b.dataset.zutat) waehle(findeZutat(b.dataset.zutat));
+  else if (b.id === 'z-neu') neueZutat();
+  else if (b.id === 'z-zurueck') zeigeWahl();
+});
+$('#f-zutaten').addEventListener('click', e => {
+  const b = e.target.closest('[data-zweg]'); if (!b) return;
+  liste.splice(+b.dataset.zweg, 1); schreibeListe(); maleListe(); maleEntwurf(); $('#f-zutat').focus();
+});
+$('#f-zutaten').addEventListener('change', e => { const m = e.target.id.match(/^zm-(\d+)$/); if (m) e.target.value = liste[m[1]].m; });
+$('#f-zutaten').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); } });
+
+/* ---------- Schritte: Liste im Editor, Fenster für Text oder andere Karten ---------- */
+let schritte = [], sSchritt = null, sRest = ''; // sSchritt: { i, art, text, karten }; sRest: nicht gespeicherter Text
+const ohneKlammern = t => t.replace(/[\[\]]/g, '');
+const linkZiele = z => [...z.matchAll(/\[([^\]]+)\]/g)].map(m => nachName(m[1])).filter((v, i, l) => v && v.id !== entwurf?.id && l.indexOf(v) === i);
+const kartenSatz = l => l.length ? (l.length > 1 ? l.slice(0, -1).map(k => k.name).join(', ') + ' und ' : '') + l.at(-1).name + ' zubereiten.' : '';
+function schreibeSchritte() { entwurf.steps = schritte.join('\n'); maleSchritte(); maleEntwurf(); }
+function maleSchritte() {
+  $('#f-schritte').innerHTML = schritte.length ? schritte.map((z, i) => `<li ${farbe(entwurf.cat)}>${zeichen(linkZiele(z))}<button type="button" class="s-text" data-sbearbeiten="${i}" aria-label="Schritt ${i + 1} bearbeiten: ${esc(ohneKlammern(z))}"><span>${esc(z).replace(/\[([^\]]+)\]/g, '<b>$1</b>')}</span></button><span class="s-knoepfe"><button type="button" class="zu" id="s-hoch-${i}" data-shoch="${i}" aria-label="Schritt ${i + 1} nach oben"${i ? '' : ' disabled'}>↑</button><button type="button" class="zu" id="s-runter-${i}" data-srunter="${i}" aria-label="Schritt ${i + 1} nach unten"${i < schritte.length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="zu" data-sweg="${i}" aria-label="Schritt ${i + 1} entfernen">${KREUZ}</button></span></li>`).join('') : '<li class="s-leer">Noch keine Schritte auf der Karte.</li>';
+}
+function tausche(i, um) {
+  const j = i + um; [schritte[i], schritte[j]] = [schritte[j], schritte[i]]; schreibeSchritte();
+  const b = $(`#s-${um < 0 ? 'hoch' : 'runter'}-${j}`); (b.disabled ? $(`#s-${um < 0 ? 'runter' : 'hoch'}-${j}`) : b).focus();
+}
+function oeffneSchritt(i = -1, meldung = '') {
+  const z = i < 0 ? '' : schritte[i], karten = linkZiele(z);
+  sSchritt = { i, art: karten.length ? 'karten' : 'text', text: i < 0 ? sRest : ohneKlammern(z), karten, auto: false };
+  $('#s-titel').textContent = i < 0 ? 'Schritt hinzufügen' : 'Schritt bearbeiten';
+  $('#s-meldung').textContent = meldung; $('#s-suche').value = '';
+  $('#s-weiter').hidden = i >= 0; $('#s-fertig').textContent = i < 0 ? 'Hinzufügen' : 'Übernehmen';
+  if (!$('#schrittwahl').open) $('#schrittwahl').showModal();
+  maleSchrittwahl(); $('#s-inhalt').scrollTop = 0; $('#s-text').focus();
+}
+function maleSchrittwahl() {
+  const mitKarten = sSchritt.art === 'karten';
+  for (const a of ['text', 'karten']) $('#s-art-' + a).setAttribute('aria-pressed', sSchritt.art === a);
+  $('#s-karten').hidden = !mitKarten;
+  $('#s-label').textContent = mitKarten ? 'Text auf der Karte' : 'Was ist zu tun?';
+  $('#s-hilfe').textContent = mitKarten ? 'Du kannst den Text anpassen, zum Beispiel „Währenddessen die Béchamel Sauce zubereiten.“' : sSchritt.i < 0 ? 'Jede neue Zeile wird ein eigener Schritt.' : '';
+  if ($('#s-text').value !== sSchritt.text) $('#s-text').value = sSchritt.text;
+  const q = $('#s-suche').value.trim().toLowerCase(), l = alle().filter(k => k.id !== entwurf.id && (!q || (k.name + ' ' + k.sub).toLowerCase().includes(q)));
+  $('#s-treffer').innerHTML = l.length ? l.map(k => `<button type="button" class="chip" id="sk-${esc(k.id)}" data-skarte="${esc(k.id)}" ${farbe(k.cat)} aria-pressed="${sSchritt.karten.includes(k)}">${zeichen([k])}${esc(k.name)}</button>`).join('') : '<p>Keine passende Karte.</p>';
+}
+function waehleKarte(id) {
+  const k = finde(id), s = sSchritt, war = kartenSatz(s.karten), auto = !s.text.trim() || s.text === war, drin = s.karten.includes(k);
+  s.karten = drin ? s.karten.filter(x => x !== k) : [...s.karten, k];
+  if (auto) s.text = kartenSatz(s.karten);
+  else if (!drin && !nameImText(k.name).test(s.text)) s.text = s.text.trimEnd() + ' ' + kartenSatz([k]);
+  $('#s-meldung').textContent = ''; maleSchrittwahl(); $('#sk-' + CSS.escape(id)).focus();
+}
+const nameImText = n => new RegExp('(?<![\\p{L}\\d])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\d])', 'iu');
+function verknuepfe(text, karten) { // Kartennamen im Text zu Verweisen machen, längste zuerst
+  let t = text; const marke = [];
+  for (const k of [...karten].sort((a, b) => b.name.length - a.name.length)) {
+    if (nameImText(k.name).test(t)) t = t.replace(nameImText(k.name), () => `\u0001${marke.push(k.name) - 1}\u0002`);
+    else t = (t + ` \u0001${marke.push(k.name) - 1}\u0002 zubereiten.`).trim();
+  }
+  return t.replace(/\u0001(\d+)\u0002/g, (_, n) => `[${marke[n]}]`);
+}
+function nimmSchritt(noch) {
+  const s = sSchritt, mitKarten = s.art === 'karten', l = zeilen(ohneKlammern(s.text));
+  if (mitKarten && !s.karten.length) { $('#s-meldung').textContent = 'Wähle mindestens eine Karte aus.'; return; }
+  if (!mitKarten && !l.length) { $('#s-meldung').textContent = 'Schreib, was in diesem Schritt zu tun ist.'; $('#s-text').focus(); return; }
+  const neu = mitKarten ? [verknuepfe(l.join(' '), s.karten)] : l;
+  if (s.i < 0) schritte.push(...neu); else schritte.splice(s.i, 1, ...neu);
+  sRest = ''; sSchritt = null; schreibeSchritte();
+  if (noch) oeffneSchritt(-1, neu.length > 1 ? `${neu.length} Schritte hinzugefügt` : 'Schritt hinzugefügt'); else $('#schrittwahl').close();
+}
+$('#sform').addEventListener('submit', e => { e.preventDefault(); if (e.submitter?.id !== 's-weiter' && document.activeElement?.id === 's-suche') return; nimmSchritt(e.submitter?.id === 's-weiter'); });
+$('#sform').addEventListener('input', e => {
+  if (e.target.id === 's-text') { sSchritt.text = e.target.value; $('#s-meldung').textContent = ''; }
+  else if (e.target.id === 's-suche') maleSchrittwahl();
+});
+$('#sform').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sart) { sSchritt.art = b.dataset.sart; $('#s-meldung').textContent = ''; maleSchrittwahl(); }
+  else if (b.dataset.skarte) waehleKarte(b.dataset.skarte);
+});
+$('#schrittwahl').addEventListener('close', () => { if (sSchritt && sSchritt.i < 0) sRest = sSchritt.art === 'text' ? sSchritt.text : ''; sSchritt = null; });
+$('#f-schritte').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.sbearbeiten) oeffneSchritt(+d.sbearbeiten);
+  else if (d.shoch) tausche(+d.shoch, -1);
+  else if (d.srunter) tausche(+d.srunter, 1);
+  else if (d.sweg) { schritte.splice(+d.sweg, 1); schreibeSchritte(); $('#f-schritt').focus(); }
+});
+
+/* ---------- Seite „Einstellungen“: Zutaten, Einheiten, Symbole und Ernährungsweisen ----------
+   Adressen: #einstellungen/<Bereich>, #einstellungen/<Bereich>/neu und #einstellungen/<Bereich>/<Kennung>.
+   So funktionieren Zurück-Taste, Neuladen und Lesezeichen. */
+let kBereich = 'zutaten', kOffen = null, kFilter = '', kSuche = '', kRoll = 0, startRoll = 0;
+const schmal = matchMedia('(max-width: 700px)'); // auf dem Handy Liste und Eintrag nacheinander, sonst nebeneinander
+const BEREICHE = {
+  zutaten: { name: 'Zutaten', text: 'Diese Zutaten kannst du beim Anlegen einer Karte auswählen.', neu: 'Neue Zutat', leer: ['Keine Zutat geöffnet', 'Wähle links eine Zutat aus, um sie zu ändern.'], eintraege: () => alleZutaten(), liste: zutatenZeilen, bearbeite: bearbeiteZutat, speichere: speichereZutat },
+  einheiten: { name: 'Einheiten', text: 'Damit gibst du bei jeder Zutat die Menge an.', neu: 'Neue Einheit', leer: ['Keine Einheit geöffnet', 'Wähle links eine Einheit aus, um sie zu ändern.'], eintraege: () => alleEinheiten(), liste: einheitenZeilen, bearbeite: bearbeiteEinheit, speichere: speichereEinheit },
+  symbole: { name: 'Symbole', text: 'Ein Symbol zeigt oben auf der Karte, was drinsteckt.', neu: 'Neues Symbol', leer: ['Kein Symbol geöffnet', 'Wähle links ein Symbol aus, um es zu ändern.'], eintraege: () => alleSymbole(), liste: symbolZeilen, bearbeite: bearbeiteSymbol, speichere: speichereSymbol },
+  ernaehrung: { name: 'Ernährungsweisen', text: 'Damit kennzeichnest du Rezepte. Auf der Startseite kann man danach filtern.', neu: 'Neue Ernährungsweise', leer: ['Keine Ernährungsweise geöffnet', 'Wähle links eine aus, um sie zu ändern.'], eintraege: () => alleErnaehrungen(), liste: ernaehrungsZeilen, bearbeite: bearbeiteErnaehrung, speichere: speichereErnaehrung }
+};
+const adresse = (id, bereich = kBereich) => `#einstellungen/${bereich}` + (id ? '/' + encodeURIComponent(id) : '');
+let ansicht = 'start', davor = ''; // davor: Adresse, zu der das Kreuz in den Einstellungen zurückführt
+function zeigeAnsicht() {
+  const [seite, bereich, kennung] = location.hash.slice(1).split('/'), rezept = seite === 'rezept' && finde(bereich);
+  const vorherige = ansicht, war = ansicht === 'einstellungen', ein = seite === 'einstellungen';
+  for (const d of document.querySelectorAll('dialog[open]')) d.close(); // Zurück-Taste bei offenem Fenster
+  if (vorherige === 'start') startRoll = scrollY;
+  ansicht = ein ? 'einstellungen' : rezept ? 'rezept' : 'start';
+  $('#seite-einstellungen').hidden = $('#ein-titel').hidden = !ein;
+  $('#rezept').hidden = !rezept;
+  for (const s of ['.hero', '#sammlung', '.fuss']) $(s).hidden = ansicht !== 'start';
+  $('#logo').hidden = ein; $('#nav-alle').hidden = $('#nav-aktionen').hidden = !rezept;
+  $('#nav-karten').hidden = $('#nav-neu').hidden = ansicht !== 'start'; $('#einstellen').hidden = !!rezept;
+  if (rezept) $('.kopf').dataset.farbe = rezept.cat; else { delete $('.kopf').dataset.farbe; if (!ein) setzeWeg([]); }
+  const knopf = $('#einstellen'), text = ein ? 'Einstellungen schließen' : 'Einstellungen';
+  knopf.classList.toggle('offen', ein); knopf.href = ein ? davor || '#' : '#einstellungen'; knopf.title = text; knopf.setAttribute('aria-label', text);
+  document.title = (ein ? 'Einstellungen – ' : rezept ? ganzerName(rezept) + ' – ' : '') + 'Kochkarten';
+  if (!ein) {
+    davor = location.hash; kOffen = null;
+    if (rezept) return maleRezept(rezept);
+    if (vorherige !== 'start') { maleSammlung(); if (seite === 'sammlung' && !startRoll) $('#sammlung').scrollIntoView({ behavior: 'instant' }); else scrollTo({ top: startRoll, behavior: 'instant' }); }
+    return;
+  }
+  const vorher = kBereich, hatte = !!kOffen;
+  kBereich = Object.hasOwn(BEREICHE, bereich) ? bereich : 'zutaten';
+  const b = BEREICHE[kBereich]; let id = kennung || ''; try { id = decodeURIComponent(id); } catch { }
+  const z = b.eintraege().find(x => x.id === id && !x.fest), wechsel = vorher !== kBereich;
+  if (!hatte && !wechsel) kRoll = scrollY;
+  kOffen = null;
+  if (id === 'neu' || z) b.bearbeite(z); else $('#kform').innerHTML = `<div class="leer"><strong>${b.leer[0]}</strong><span>${b.leer[1]}</span></div>`;
+  $('#k-seite').classList.toggle('offen', !!kOffen);
+  $('#k-titel').textContent = b.name; $('#k-text').textContent = b.text; $('#k-neu').textContent = b.neu; $('#k-neu').href = adresse('neu');
+  $('#k-suchfeld').hidden = kBereich !== 'zutaten';
+  maleKListe();
+  if (!war || wechsel) { kRoll = 0; scrollTo({ top: 0, behavior: 'instant' }); }
+  else if (schmal.matches && !!kOffen !== hatte) scrollTo({ top: kOffen ? 0 : kRoll, behavior: 'instant' });
+  if (kOffen && !schmal.matches) $('#k-s').focus({ preventScroll: true });
+}
+function maleRezept(k) {
+  const r = $('#rezept'), neu = r.dataset.id !== k.id;
+  r.dataset.id = k.id; r.dataset.farbe = k.cat; wahl = {}; // Personen und verknüpfte Zutaten wieder auf Anfang
+  r.innerHTML = rezeptSeite(k, `<button class="btn hell" type="button" data-weg="${k.id}">Löschen</button><button class="btn hell" type="button" data-bearbeiten="${k.id}">Bearbeiten</button>`);
+  if (!k.p && $('#rezept .z-kopf')) $('#rezept .z-kopf').insertAdjacentHTML('beforeend', `<button class="link klein" type="button" data-bearbeiten="${k.id}" data-feld="f-p">Personen angeben</button>`);
+  const tiefe = weg.length; maleWeg(); maleHerz(); maleZeit();
+  if (neu || scrollY > r.offsetHeight) scrollTo({ top: weg.length < tiefe && rollstand[k.id] || 0, behavior: 'instant' });
+  $('#r-titel').focus({ preventScroll: true });
+}
+function maleKListe() {
+  $('#k-nav').innerHTML = Object.entries(BEREICHE).map(([id, b]) => `<a href="${adresse('', id)}"${id === kBereich ? ' aria-current="page"' : ''}>${b.name}<small>${b.eintraege().length}</small></a>`).join('');
+  $('#k-liste').innerHTML = BEREICHE[kBereich].liste();
+}
+/* Eine Zeile der Liste. Feste Einträge lassen sich nicht öffnen. */
+const kZeile = (z, name, rechts) => z.fest ? `<div class="k-zeile"><span>${name}</span><small>${rechts}</small></div>` : `<a class="k-zeile" href="${esc(adresse(z.id))}"${kOffen?.id === z.id ? ' aria-current="true"' : ''}><span>${name}</span><small>${rechts}</small></a>`;
+/* Rahmen für das Formular rechts. gesperrt: Grund, warum sich der Eintrag nicht löschen lässt */
+function maleFormular(titel, felder, gesperrt) {
+  $('#kform').innerHTML = `<a class="k-zurueck" href="${adresse()}">← Alle ${BEREICHE[kBereich].name}</a><div class="zmenge"><h3>${esc(titel || BEREICHE[kBereich].neu)}</h3><p class="fehler" id="k-fehler" role="alert"></p>
+${felder}
+<div class="reihe"><button class="btn dunkel" type="submit">Speichern</button>${!titel ? `<a class="btn hell" href="${adresse()}">Abbrechen</a>` : gesperrt ? '' : '<button class="btn hell" type="button" id="k-loeschen">Löschen</button>'}</div>${titel && gesperrt ? `<p class="klein">${esc(gesperrt)}</p>` : ''}</div>`;
+}
+const nameFelder = (s, p, bs, bp, max) => `<div class="paar"><label for="k-s">Einzahl<input id="k-s" maxlength="${max}" autocomplete="off" placeholder="z. B. ${bs}" value="${esc(s)}"></label><label for="k-p">Mehrzahl<input id="k-p" maxlength="${max}" autocomplete="off" placeholder="z. B. ${bp}" value="${esc(p === s ? '' : p)}"></label></div>`;
+function kFehler(text) { $('#k-fehler').textContent = text; if (text) $('#k-fehler').scrollIntoView({ block: 'center' }); return !!text; }
+const kartenZahl = n => `${n} ${n === 1 ? 'Karte' : 'Karten'}`;
+function fertig(text) { location.hash = adresse(); melde(text); }
+function geloeschtMelden(text, zurueck) { location.hash = adresse(); melde(text, 'Rückgängig', () => { zurueck(); zeigeAnsicht(); }); }
+function belegt(l) { // Einheiten und Symbole, die auf Karten stehen, bleiben erhalten
+  const n = l.slice(0, 3).map(k => `„${k.name}“`).join(', ');
+  return l.length ? `Löschen geht erst, wenn keine Karte das mehr verwendet. Zurzeit: ${n}${l.length > 3 ? ` und ${l.length - 3} weitere` : ''}.` : '';
+}
+/* Zutaten */
+function zutatenZeilen() {
+  const q = kSuche.trim().toLowerCase(), l = alleZutaten().filter(z => (!kFilter || (kFilter === 'immer' ? z.v : z.g === kFilter)) && (!q || z.s.toLowerCase().includes(q) || z.p.toLowerCase().includes(q))).sort((a, b) => a.p.localeCompare(b.p, 'de'));
+  $('#k-anzahl').textContent = l.length === 1 ? '1 Zutat' : `${l.length} Zutaten`;
+  for (const b of $('#k-filter').children) b.setAttribute('aria-pressed', b.dataset.kfilter === kFilter);
+  return l.map(z => kZeile(z, esc(z.p), (z.v ? '<b>immer da</b>' : '') + esc(z.u.map(einheitName).join(', ')))).join('') || '<p>Keine passende Zutat. Leg sie mit „Neue Zutat“ an.</p>';
+}
+function bearbeiteZutat(z) {
+  kOffen = z ? { ...z, u: [...z.u] } : { id: '', s: kSuche.trim(), p: '', g: Object.hasOwn(GRUPPEN, kFilter) ? kFilter : 'gemuese', u: ['Stück'], v: kFilter === 'immer' };
+  maleFormular(z?.p, `${nameFelder(kOffen.s, kOffen.p, 'Zwiebel', 'Zwiebeln', 40)}
+<p class="klein">Die Mehrzahl kann leer bleiben, wenn es keine gibt, zum Beispiel bei Milch.</p>
+<label for="k-g">Rubrik<select id="k-g">${Object.entries(GRUPPEN).map(([g, n]) => `<option value="${g}"${g === kOffen.g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+<fieldset><legend>Passende Einheiten</legend><div class="chips" id="k-einheiten"></div></fieldset>
+<label for="k-e">Vorausgewählte Einheit<select id="k-e"></select></label>
+<div><label class="haken" for="k-v"><input type="checkbox" id="k-v"${kOffen.v ? ' checked' : ''}>Habe ich immer zu Hause</label><p class="klein">Die Zutat ist dann auf der Einkaufsliste nicht ausgewählt.</p></div>`);
+  maleEinheiten();
+}
+function maleEinheiten() {
+  $('#k-einheiten').innerHTML = Object.keys(EINHEITEN).map(e => `<button type="button" class="chip" id="kh-${esc(e)}" data-keinheit="${esc(e)}" aria-pressed="${kOffen.u.includes(e)}">${esc(einheitName(e))}</button>`).join('');
+  $('#k-e').innerHTML = kOffen.u.map(e => `<option value="${esc(e)}">${esc(einheitName(e))}</option>`).join('');
+}
+const kartenMit = z => alle().filter(k => leseListe(k.ing).some(x => gleich(x.p, z.p))).length;
+function speichereZutat() {
+  const name = $('#k-s').value.trim(), z = pruefeZutat({ ...kOffen, id: kOffen.id || neueId(), s: name, p: $('#k-p').value, g: $('#k-g').value, v: $('#k-v').checked });
+  const doppelt = z && alleZutaten().find(x => x.id !== z.id && [x.s, x.p].some(n => gleich(n, z.s) || gleich(n, z.p)));
+  if (kFehler(!name ? 'Gib der Zutat einen Namen.' : /^[\d¼½¾⅓⅔]/.test(name) ? 'Der Name darf nicht mit einer Zahl beginnen.' : !z ? 'Wähle mindestens eine Einheit aus.' : doppelt ? `„${doppelt.p}“ gibt es schon.` : '')) return;
+  const alt = alleZutaten().find(x => x.id === z.id), karten = alt ? alle().map(k => [k, leseListe(k.ing)]) : [];
+  uebernimmZutat(z);
+  let n = 0;
+  if (alt && (alt.s !== z.s || alt.p !== z.p || alt.g !== z.g)) { // Name und Rubrik auf den Karten nachziehen
+    for (const [k, l] of karten) if (l.some(x => gleich(x.p, alt.p))) {
+      uebernimm({ ...k, ing: alsZutaten(l.map(x => gleich(x.p, alt.p) ? { ...x, s: z.s, p: z.p, g: z.g } : x)) }); n++;
+    }
+    if (n) speichere();
+  }
+  kSuche = $('#k-suche').value = ''; if (kFilter && !(kFilter === 'immer' && z.v)) kFilter = z.g;
+  fertig(`${z.p} gespeichert` + (n ? `, ${kartenZahl(n)} angepasst` : ''));
+}
+/* Einheiten */
+function einheitenZeilen() { return alleEinheiten().map(z => kZeile(z, esc(z.s), z.fest ? 'immer dabei' : z.p === z.s ? '' : `Mehrzahl: ${esc(z.p)}`)).join(''); }
+const kartenMitEinheit = id => alle().filter(k => leseListe(k.ing).some(x => x.m && x.e === id));
+function bearbeiteEinheit(z) {
+  kOffen = z ? { ...z } : { id: '', s: '', p: '' };
+  maleFormular(z?.s, `${nameFelder(kOffen.s, kOffen.p, 'Handvoll', 'Handvoll', 20)}
+<p class="klein">Die Mehrzahl kann leer bleiben, wenn sie gleich ist, zum Beispiel bei g oder EL.</p>${z ? '' : '\n<p class="klein">Danach kannst du die Einheit bei den passenden Zutaten auswählen.</p>'}`, z && belegt(kartenMitEinheit(z.id)));
+}
+function speichereEinheit() {
+  const s = $('#k-s').value.trim(), p = $('#k-p').value.trim() || s, id = kOffen.id || neueId(), alt = EINHEITEN[id];
+  const doppelt = alleEinheiten().find(x => x.id !== id && [x.s, x.p].some(n => gleich(n, s) || gleich(n, p)));
+  if (kFehler(!s ? 'Gib der Einheit einen Namen.' : /[\d¼½¾⅓⅔\[\]]/.test(s + p) ? 'Der Name darf keine Zahlen oder eckigen Klammern enthalten.' : doppelt ? `„${doppelt.s}“ gibt es schon.` : '')) return;
+  const karten = alt ? kartenMitEinheit(id).map(k => [k, leseListe(k.ing)]) : [], neuerName = alt && (alt[0] !== s || alt[1] !== p);
+  uebernimmEinheit(id, [s, p]);
+  if (neuerName && karten.length) { for (const [k, l] of karten) uebernimm({ ...k, ing: alsZutaten(l) }); speichere(); } // auf den Karten nachziehen
+  fertig(`${s} gespeichert` + (neuerName && karten.length ? `, ${kartenZahl(karten.length)} angepasst` : ''));
+}
+/* Symbole */
+function symbolZeilen() { return alleSymbole().map(z => kZeile(z, symbolBild(z.id) + esc(z.name), '')).join(''); }
+function bearbeiteSymbol(z) {
+  kOffen = z ? { ...z } : { id: '', name: '', bild: '' };
+  maleFormular(z?.name, `<label for="k-s">Name<input id="k-s" maxlength="30" autocomplete="off" placeholder="z. B. Scharf" value="${esc(kOffen.name)}"></label>
+<div class="k-symbol"><span id="k-vorschau"></span><button class="btn hell" type="button" id="k-bildwahl"></button><input type="file" id="k-datei" accept="image/png,image/svg+xml,image/webp" hidden></div>
+<p class="klein">Am besten ein einfarbiges PNG oder SVG mit durchsichtigem oder weißem Hintergrund. Das Symbol nimmt die Farbe der Karte an.</p>`, z && belegt(alle().filter(k => k.sym === z.id)));
+  maleVorschau();
+}
+function maleVorschau() {
+  $('#k-vorschau').innerHTML = kOffen.bild ? `<svg viewBox="0 0 14 14" aria-hidden="true">${symbolMaske('vorschau', kOffen.bild)}</svg>` : kOffen.id ? symbolBild(kOffen.id) : '';
+  $('#k-bildwahl').textContent = kOffen.bild || kOffen.id ? 'Anderes Bild wählen' : 'Bild wählen';
+}
+async function nimmSymbol(datei) { // macht aus dem Bild eine Schablone: weiß, wo später die Farbe der Karte steht
+  if (!datei) return;
+  const url = URL.createObjectURL(datei), offen = kOffen;
+  try {
+    const b = new Image(); b.src = url; await b.decode();
+    const G = 256, bw = b.naturalWidth || G, bh = b.naturalHeight || G, f = G / Math.max(bw, bh), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    c.width = c.height = G; x.drawImage(b, (G - bw * f) / 2, (G - bh * f) / 2, bw * f, bh * f);
+    const d = x.getImageData(0, 0, G, G), p = d.data, w = Math.floor(bw * f), h = Math.floor(bh * f), x0 = Math.ceil((G - w) / 2), y0 = Math.ceil((G - h) / 2);
+    const deckend = [[x0 + 2, y0 + 2], [x0 + w - 3, y0 + 2], [x0 + 2, y0 + h - 3], [x0 + w - 3, y0 + h - 3]].every(([a, e]) => p[(Math.max(0, e) * G + Math.max(0, a)) * 4 + 3] > 200); // Hintergrund nicht durchsichtig: Helles weglassen
+    let l = G, r = -1, o = G, u = -1;
+    for (let i = 0; i < p.length; i += 4) {
+      if (deckend) p[i + 3] *= 1 - (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255;
+      p[i] = p[i + 1] = p[i + 2] = 255;
+      if (p[i + 3] > 24) { const a = i / 4 % G, e = Math.floor(i / 4 / G); l = Math.min(l, a); r = Math.max(r, a); o = Math.min(o, e); u = Math.max(u, e); }
+    }
+    if (r < 0) throw 0;
+    x.putImageData(d, 0, 0);
+    const z = document.createElement('canvas'), n = 128, innen = 120, g = innen / Math.max(r - l + 1, u - o + 1), zb = (r - l + 1) * g, zh = (u - o + 1) * g; // auf das Motiv zuschneiden
+    z.width = z.height = n; z.getContext('2d').drawImage(c, l, o, r - l + 1, u - o + 1, (n - zb) / 2, (n - zh) / 2, zb, zh);
+    if (kOffen !== offen) return;
+    kOffen.bild = z.toDataURL('image/png'); kFehler(''); maleVorschau();
+  } catch { if (kOffen === offen) kFehler('Auf diesem Bild ist kein Symbol zu erkennen. Nimm ein dunkles Motiv als PNG oder SVG.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+function speichereSymbol() {
+  const name = $('#k-s').value.trim(), id = kOffen.id || neueId(), doppelt = alleSymbole().find(x => x.id !== id && gleich(x.name, name));
+  if (kFehler(!name ? 'Gib dem Symbol einen Namen.' : doppelt ? `„${doppelt.name}“ gibt es schon.` : !kOffen.id && !kOffen.bild ? 'Wähle ein Bild für das Symbol aus.' : '')) return;
+  const alt = sGeaendert.slice(), altWeg = sGeloescht.slice();
+  if (!uebernimmSymbol({ id, name, bild: kOffen.bild })) { sGeaendert = alt; sGeloescht = altWeg; speichereSymbole(); kFehler('Der Speicher dieses Browsers ist voll. Lösche eine Karte mit eigenem Bild und versuche es noch einmal.'); return; }
+  fertig(`${name} gespeichert`);
+}
+/* Ernährungsweisen */
+function ernaehrungsZeilen() { return alleErnaehrungen().map(z => kZeile(z, esc(z.name), z.passt.length ? 'auch ' + esc(z.passt.map(x => ERNAEHRUNG[x].name).join(', ')) : '')).join(''); }
+function bearbeiteErnaehrung(z) {
+  kOffen = z ? { ...z, passt: [...z.passt] } : { id: '', name: '', passt: [] };
+  maleFormular(z?.name, `<label for="k-s">Name<input id="k-s" maxlength="30" autocomplete="off" placeholder="z. B. Glutenfrei" value="${esc(kOffen.name)}"></label>
+<fieldset><legend>Beim Filtern auch zeigen</legend><div class="chips" id="k-passt"></div></fieldset>
+<p class="klein">Beispiel: Wer nach „Vegetarisch“ filtert, soll auch vegane Rezepte sehen.</p>`);
+  malePasst();
+}
+function malePasst() {
+  $('#k-passt').innerHTML = alleErnaehrungen().filter(z => z.id !== kOffen.id).map(z => `<button type="button" class="chip" id="kp-${esc(z.id)}" data-kpasst="${esc(z.id)}" aria-pressed="${kOffen.passt.includes(z.id)}">${esc(z.name)}</button>`).join('');
+}
+function speichereErnaehrung() {
+  const name = $('#k-s').value.trim(), id = kOffen.id || neueId(), doppelt = alleErnaehrungen().find(x => x.id !== id && gleich(x.name, name));
+  if (kFehler(!name ? 'Gib der Ernährungsweise einen Namen.' : doppelt ? `„${doppelt.name}“ gibt es schon.` : '')) return;
+  uebernimmErnaehrung({ id, name, passt: kOffen.passt });
+  fertig(`${name} gespeichert`);
+}
+
+$('#k-filter').innerHTML = [['', 'Alle'], ...Object.entries(GRUPPEN), ['immer', 'Immer zu Hause']].map(([g, name]) => `<button type="button" data-kfilter="${g}">${esc(name)}</button>`).join('');
+$('#kform').addEventListener('submit', e => { e.preventDefault(); if (kOffen) BEREICHE[kBereich].speichere(); });
+$('#k-suche').addEventListener('input', e => { kSuche = e.target.value; kFilter = ''; maleKListe(); });
+$('#k-filter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { kFilter = b.dataset.kfilter; maleKListe(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+$('#kform').addEventListener('change', e => {
+  if (e.target.id === 'k-e') kOffen.u = [e.target.value, ...kOffen.u.filter(x => x !== e.target.value)];
+  else if (e.target.id === 'k-datei') { nimmSymbol(e.target.files[0]); e.target.value = ''; }
+});
+$('#kform').addEventListener('click', e => {
+  const b = e.target.closest('button'), einheit = b?.dataset.keinheit; if (!b) return;
+  if (einheit) { kOffen.u = kOffen.u.includes(einheit) ? kOffen.u.filter(x => x !== einheit) : [...kOffen.u, einheit]; maleEinheiten(); $('#' + CSS.escape(b.id)).focus(); }
+  else if (b.dataset.kpasst) { const p = b.dataset.kpasst; kOffen.passt = kOffen.passt.includes(p) ? kOffen.passt.filter(x => x !== p) : [...kOffen.passt, p]; malePasst(); $('#' + CSS.escape(b.id)).focus(); }
+  else if (b.id === 'k-bildwahl') $('#k-datei').click();
+  else if (b.id === 'k-loeschen') {
+    const z = kOffen;
+    if (kBereich === 'einheiten') geloeschtMelden(`${z.s} gelöscht`, loescheEinheit(z.id));
+    else if (kBereich === 'ernaehrung') { const n = alle().filter(k => ernaehrung(k).includes(z.id)).length; geloeschtMelden(`${z.name} gelöscht` + (n ? ` und von ${kartenZahl(n)} entfernt` : ''), loescheErnaehrung(z.id)); }
+    else if (kBereich === 'symbole') geloeschtMelden(`${z.name} gelöscht`, loescheSymbol(z.id));
+    else { const n = kartenMit(z); geloeschtMelden(`${z.p} gelöscht` + (n ? `, bleibt auf ${kartenZahl(n)} stehen` : ''), loescheZutat(z.id)); }
+  }
+});
+addEventListener('hashchange', zeigeAnsicht);
+
+/* ---------- Sicherung ---------- */
+function sichern() {
+  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ kochkarten: 1, karten: geaendert, geloescht, zutaten: { geaendert: zGeaendert, geloescht: zGeloescht }, einheiten: { geaendert: eGeaendert, geloescht: eGeloescht }, symbole: { geaendert: sGeaendert, geloescht: sGeloescht }, ernaehrung: { geaendert: rGeaendert, geloescht: rGeloescht } }, null, 1)], { type: 'application/json' }));
+  a.href = u; a.download = 'rezepte.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+function ladeStamm(j) { // Einheiten und Symbole zuerst, die Karten und Zutaten beziehen sich darauf
+  const [en] = leseEinheiten(j.einheiten), [sn] = leseSymbole(j.symbole), [rn] = leseErnaehrung(j.ernaehrung);
+  for (const z of rn) if (!alleErnaehrungen().some(x => x.id !== z.id && gleich(x.name, z.name))) uebernimmErnaehrung(z);
+  for (const z of en) if (!alleEinheiten().some(x => x.id !== z.id && [x.s, x.p].some(n => gleich(n, z.s) || gleich(n, z.p)))) uebernimmEinheit(z.id, [z.s, z.p]);
+  for (const z of sn) if (!alleSymbole().some(x => x.id !== z.id && gleich(x.name, z.name))) uebernimmSymbol(z);
+}
+async function ladeSicherung(datei) {
+  if (!datei) return; let l, neueZ, wegZ, weg;
+  try { const j = JSON.parse(await datei.text()); if (!Array.isArray(j.karten)) throw 0; ladeStamm(j); l = j.karten.map(pruefe).filter(Boolean).reverse(); weg = Array.isArray(j.geloescht) ? j.geloescht : []; [neueZ, wegZ] = leseZutaten(j.zutaten); } catch { melde('In dieser Datei sind keine Kochkarten.'); return; }
+  const alt = [geaendert.slice(), geloescht.slice()]; let n = 0;
+  for (const k of l) { // gleiche Karte ersetzen, fremde Namensgleichheit überspringen
+    if (alle().some(a => a.id !== k.id && gleich(a.name, k.name))) continue;
+    uebernimm(k); n++;
+  }
+  for (const id of weg) if (istStart(id) && !l.some(k => k.id === id) && !geloescht.includes(id)) geloescht.push(id);
+  if (!speichere()) { [geaendert, geloescht] = alt; speichere(); melde('Die Rezepte passen nicht in den Speicher dieses Browsers.'); return; }
+  for (const z of neueZ) if (!alleZutaten().some(x => x.id !== z.id && (gleich(x.s, z.s) || gleich(x.p, z.p)))) uebernimmZutat(z);
+  for (const id of wegZ) if (!zGeloescht.includes(id)) zGeloescht.push(id);
+  speichereZutaten();
+  maleSammlung();
+  melde(`${n} ${n === 1 ? 'Karte' : 'Karten'} geladen` + (l.length > n ? `, ${l.length - n} mit schon vergebenem Namen übersprungen` : ''));
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if ('neu' in d) bearbeite(leereKarte(art));
+  else if (d.fart) { entwurf.cat = d.fart; maleEntwurf(); $('#fa-' + d.fart).focus(); }
+  else if (d.fern) { entwurf.ern = entwurf.ern.includes(d.fern) ? entwurf.ern.filter(e => e !== d.fern) : [...entwurf.ern, d.fern]; maleEntwurf(); $('#fe-' + d.fern).focus(); }
+  else if (d.bearbeiten) { bearbeite(finde(d.bearbeiten), 'Karte bearbeiten'); if (d.feld) $('#' + d.feld).focus(); }
+  else if (d.weg) {
+    const k = finde(d.weg), zurueck = loesche(k.id); location.hash = '#sammlung'; maleSammlung();
+    melde(`${k.name} gelöscht`, 'Rückgängig', () => { zurueck(); maleSammlung(); });
+  }
+  else if (b.id === 'sichern') sichern();
+  else if (b.id === 'laden') $('#datei').click();
+  else if (d.seite) zeigeSeite(+d.seite);
+  else if (b.id === 'f-zurueck') zeigeSeite(seite - 1);
+  else if (b.id === 'f-zutat') oeffneWahl();
+  else if (b.id === 'f-schritt') oeffneSchritt();
+  else if (b.id === 'f-direkt') sichereEntwurf();
+  else if (b.id === 'f-bildwahl') $('#f-bild').click();
+  else if (b.id === 'f-bildweg') { entwurf.bild = ''; maleEntwurf(); }
+});
+$('#form').addEventListener('submit', e => { e.preventDefault(); if (seite === 3) sichereEntwurf(); else if (pruefeName()) zeigeSeite(seite + 1); });
+$('#form').addEventListener('input', e => {
+  const id = e.target.id; if (!entwurf) return;
+  $('#f-fehler').textContent = '';
+  if (FELDER[id]) entwurf[FELDER[id]] = e.target.value;
+  else if (/^z[me]-\d+$/.test(id)) { const z = liste[id.slice(3)]; if (id[1] === 'm') z.m = saubereAnzahl(e.target.value); else z.e = e.target.value; schreibeListe(); }
+  else return;
+  maleEntwurf();
+});
+$('#f-bild').addEventListener('change', e => { nimmBild(e.target.files[0]); e.target.value = ''; });
+$('#datei').addEventListener('change', e => { ladeSicherung(e.target.files[0]); e.target.value = ''; });
+$('#ern').innerHTML = ernaehrungsWahl();
+ladeEigene();
+maleSammlung();
+zeigeAnsicht();

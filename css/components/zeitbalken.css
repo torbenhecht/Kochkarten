@@ -1,0 +1,37 @@
+/* Zeitbalken: feste Länge pro Minute, geht in der nächsten Zeile weiter, wenn die Breite voll ist */
+
+.zeitbalken {
+  --minute: var(--zeit-minute);
+  --dicke: var(--sp-1);
+  --luecke: var(--sp-05);
+  display: grid;
+  gap: var(--luecke);
+
+  .zeile {
+    display: flex;
+    gap: var(--luecke);
+    height: var(--dicke);
+  }
+
+  /* aktive Kochzeit kräftig, Wartezeit blass */
+  .aktiv,
+  .warten {
+    width: max(var(--luecke), calc(var(--min) * var(--minute) - var(--luecke)));
+    border-radius: var(--radius-rund);
+    background: var(--main);
+  }
+
+  .warten {
+    opacity: 0.45;
+  }
+
+  /* volle Zeilen schließen genau mit dem Rand ab */
+  .voll > :last-child {
+    flex-grow: 1;
+  }
+
+  /* sehr lange Zeiten laufen aus */
+  &.laenger .zeile:last-child {
+    mask-image: linear-gradient(to right, #000 35%, transparent);
+  }
+}

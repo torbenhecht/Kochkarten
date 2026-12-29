@@ -1,0 +1,2 @@
+Lege hier die Datei rezepte.json ab, die du in der Bearbeitungsfassung mit „Als Datei speichern“ bekommst.
+Solange sie fehlt, zeigt die Website die Karten aus karten.js. Mehr dazu steht in website/ANLEITUNG.md.

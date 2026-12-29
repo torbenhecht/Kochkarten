@@ -1,0 +1,55 @@
+/* Schritte mit Kreis und Mini-Karten */
+
+/* --mitte: Achse der Timeline, --e: eine Einheit aus der Figma-Karte (229 breit) */
+.schritte {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  --mitte: 0.58em;
+  --e: 0.13em;
+
+  &.breit {
+    --mitte: 0.95em;
+
+    li {
+      padding-bottom: 1.1em;
+      padding-left: calc(var(--mitte) + 1.5em);
+
+      &:last-child::before {
+        bottom: 1.1em;
+      }
+    }
+  }
+
+  li {
+    position: relative;
+    padding: 0 0 0.8em calc(var(--mitte) + 1.25em);
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: calc(var(--mitte) - var(--e) / 2);
+      top: 0.71em;
+      bottom: -0.71em;
+      width: var(--e);
+      background: var(--main);
+    }
+
+    &:last-child::before {
+      bottom: 0.8em;
+    }
+  }
+
+  .mk {
+    position: absolute;
+    left: calc(var(--mitte) - var(--b) * var(--e) / 2);
+    top: calc(0.71em - var(--h) * var(--e) / 2);
+  }
+}
+
+/* Kreis oder Mini-Karten, mittig auf der Achse und auf der ersten Textzeile */
+.mk {
+  flex: none;
+  width: calc(var(--b) * var(--e, 2px));
+  height: calc(var(--h) * var(--e, 2px));
+}

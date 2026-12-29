@@ -1,0 +1,90 @@
+/* Schritte im Editor */
+
+.s-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--sp-1);
+
+  li {
+    --e: 2.2px;
+    display: grid;
+    grid-template-columns: var(--sp-6) minmax(0, 1fr) auto;
+    gap: var(--sp-1);
+    align-items: center;
+    padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-05);
+    border-radius: var(--radius-s);
+    background: var(--hell);
+
+    &.s-leer {
+      display: block;
+      padding: 0;
+      background: none;
+    }
+
+    @media (max-width: 700px) {
+      grid-template-columns: var(--sp-6) minmax(0, 1fr);
+    }
+  }
+
+  .mk {
+    justify-self: center;
+  }
+}
+
+.s-text {
+  min-height: var(--hoehe-klein);
+  padding: var(--sp-1) var(--sp-05);
+  border: 0;
+  background: none;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* lange Texte in der Liste nach drei Zeilen kürzen */
+  span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  b {
+    font-weight: 600;
+  }
+}
+
+.s-knoepfe {
+  display: flex;
+
+  .zu {
+    width: var(--hoehe-klein);
+    height: var(--hoehe-klein);
+    background: none;
+    font-size: var(--fs-zeichen);
+
+    svg {
+      width: 20px;
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--surface);
+    }
+
+    &:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+  }
+
+  @media (max-width: 700px) {
+    grid-column: 2;
+    justify-content: end;
+  }
+}

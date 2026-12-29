@@ -1,0 +1,191 @@
+/* Kopfzeile mit Logo und Menü, bleibt beim Scrollen oben stehen */
+
+.kopf {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  align-items: center;
+  height: var(--hoehe-kopf);
+  padding-block: 0;
+  background: var(--gelb);
+
+  /* auf der Rezeptseite in der Farbe der Karte, mit derselben Linie wie die Fußzeile */
+  &[data-farbe] {
+    border-bottom: 2px solid color-mix(in srgb, var(--main) 45%, var(--bg));
+    background: var(--bg);
+    color: var(--ink);
+
+    .btn {
+      background: var(--weiss-knopf);
+      color: var(--ink);
+
+      &:hover {
+        background: var(--weiss-hover);
+        filter: none;
+      }
+    }
+
+    :focus-visible {
+      outline-color: var(--ink);
+    }
+
+    /* Teilen und Merken oben rechts */
+    .aktionen {
+      display: flex;
+      flex: none;
+      gap: var(--sp-1);
+      margin-left: auto;
+    }
+
+    .zu {
+      background: var(--weiss-knopf);
+      color: var(--ink);
+
+      &:hover {
+        background: var(--weiss-hover);
+        filter: none;
+      }
+
+      &[aria-pressed="true"] {
+        --herz: var(--main); /* gefülltes Herz */
+      }
+    }
+
+    /* schmale Handys: vom Logo nur das Zeichen, damit alles in eine Zeile passt */
+    @media (max-width: 520px) {
+      .logo span {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+    }
+
+    /* steht direkt neben dem Logo: „Alle Karten“ oder zurück zum vorigen Rezept */
+    .logo {
+      flex: none;
+      margin-right: 0;
+    }
+
+    #nav-alle {
+      --e: 1.6px;
+      gap: var(--sp-1);
+      padding-inline: var(--sp-2);
+      white-space: nowrap;
+
+      .pfeil {
+        font-size: var(--fs-zeichen);
+        line-height: 1;
+      }
+
+      .mini {
+        display: flex;
+        flex: none;
+      }
+
+      .text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* auf dem Handy reichen Pfeil, Mini-Karte und Name */
+      @media (max-width: 700px) {
+        .lang {
+          position: absolute;
+          clip-path: inset(50%);
+        }
+      }
+    }
+  }
+}
+
+.kopf nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+
+  a:not(.btn) {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    padding: var(--sp-1) 0;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+  }
+
+  /* Zahnrad, wird auf der Einstellungsseite zum Schließen-Kreuz */
+  #einstellen {
+    display: grid;
+    place-items: center;
+    margin-left: calc(-1 * var(--sp-1));
+    padding: 0;
+
+    svg {
+      grid-area: 1/1;
+      transition:
+        rotate 0.25s,
+        opacity 0.25s;
+    }
+
+    svg:last-child,
+    &.offen svg:first-child {
+      opacity: 0;
+      rotate: -90deg;
+    }
+
+    &.offen svg:first-child {
+      rotate: 90deg;
+    }
+
+    &.offen svg:last-child {
+      opacity: 1;
+      rotate: 0deg;
+    }
+  }
+
+  /* auf dem Handy eine Zeile. Steht dort „Karte anlegen“, ist für „Karten“ kein Platz. */
+  @media (max-width: 700px) {
+    gap: var(--sp-1);
+
+    &:has(#nav-neu) #nav-karten {
+      display: none;
+    }
+
+    .btn {
+      padding-inline: var(--sp-2);
+      white-space: nowrap;
+    }
+
+    #einstellen {
+      flex: none;
+      margin-left: 0;
+    }
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font: 700 var(--fs-titel-m) / 1 var(--titel);
+  margin-right: auto;
+
+  svg {
+    flex: none;
+    width: 30px;
+    height: 30px;
+  }
+
+  /* schmale Handys: nur das Zeichen, sonst wird es neben dem Knopf zu eng */
+  @media (max-width: 389px) {
+    :has(> #nav-neu:not([hidden])) > & span {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+  }
+}

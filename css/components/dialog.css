@@ -1,0 +1,95 @@
+/* Dialog mit Kopf- und Fußzeile, Auswahlfenster */
+
+dialog {
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--on);
+  width: min(1060px, calc(100vw - var(--sp-3)));
+  max-width: none;
+  max-height: calc(100dvh - var(--sp-3));
+  overflow: auto;
+
+  &::backdrop {
+    background: var(--abdunklung);
+  }
+}
+
+/* Der Editor ist immer gleich hoch, die Knöpfe stehen ganz unten */
+#editor {
+  height: var(--hoehe-dialog);
+}
+
+#editor form {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+#editor .ed-fuss {
+  margin-top: auto;
+}
+
+.ed-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-1);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  padding: var(--sp-2) var(--rand-editor);
+
+  @media (max-width: 700px) {
+    flex-wrap: wrap;
+  }
+}
+
+.ed-fuss {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  align-items: center;
+  justify-content: end;
+  background: var(--surface);
+  border-top: 2px solid var(--linie);
+  padding: var(--sp-2) var(--rand-editor);
+
+  p {
+    flex: 1 1 200px;
+    max-width: none;
+
+    &:empty {
+      @media (max-width: 700px) {
+        display: none;
+      }
+    }
+  }
+
+  .btn {
+    @media (max-width: 700px) {
+      flex: 1 1 auto;
+      padding-inline: var(--sp-2);
+    }
+  }
+}
+
+.auswahl {
+  width: min(660px, calc(100vw - var(--sp-3)));
+  height: min(720px, calc(100dvh - var(--sp-3)));
+  overflow: hidden;
+
+  &[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  h2 {
+    font-size: var(--fs-titel-m);
+  }
+}

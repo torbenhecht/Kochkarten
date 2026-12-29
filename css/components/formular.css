@@ -1,0 +1,48 @@
+/* Beschriftungen, Feldgruppen, Fehlermeldung */
+
+.felder {
+  label {
+    display: grid;
+    gap: var(--sp-05);
+    font-weight: 600;
+    align-content: end;
+  }
+
+  input,
+  select,
+  textarea {
+    font-weight: 400;
+  }
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-1);
+}
+
+legend {
+  font-weight: 600;
+  padding: 0 0 var(--sp-1);
+}
+
+.paar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+
+.drei {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fehler {
+  color: var(--fehler);
+  font-weight: 600;
+
+  &:empty {
+    display: none;
+  }
+}

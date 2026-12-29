@@ -1,0 +1,65 @@
+/* Kopfbereich mit Kartenfächer, Fußzeile */
+
+.hero {
+  background: var(--gelb);
+  padding-top: 0;
+  overflow: clip;
+}
+
+.hero-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: var(--sp-5);
+  align-items: center;
+  padding-top: clamp(var(--sp-3), 4vw, var(--sp-6));
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+}
+
+.hero-text {
+  display: grid;
+  gap: var(--sp-3);
+
+  p {
+    font-size: var(--fs-gross);
+  }
+}
+
+.faecher {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-bottom: var(--sp-2);
+
+  .karte {
+    width: min(50%, 310px);
+    transition: transform 0.25s;
+
+    &:first-child {
+      transform: rotate(-5deg) translate(2%, 1%);
+      z-index: 1;
+    }
+
+    &:last-child {
+      transform: rotate(6deg) translate(4%, 5%);
+    }
+
+    &:hover,
+    &:focus-visible {
+      z-index: 2;
+    }
+  }
+}
+
+.fuss {
+  background: var(--gelb);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  justify-content: space-between;
+  align-items: center;
+  padding-block: var(--sp-5);
+}

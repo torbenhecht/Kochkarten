@@ -1,0 +1,18 @@
+/* Runder Knopf mit Zeichen, z. B. Schließen */
+
+.zu {
+  width: var(--hoehe);
+  height: var(--hoehe);
+  border: 0;
+  border-radius: var(--radius-rund);
+  background: var(--hell);
+  font-size: var(--fs-zeichen);
+  line-height: 1;
+  cursor: pointer;
+
+  svg {
+    display: block;
+    width: 26px;
+    margin: auto;
+  }
+}

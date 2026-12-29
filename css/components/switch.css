@@ -1,0 +1,35 @@
+/* Umschalter, z. B. zwischen Basisdaten, Zutaten und Schritten */
+
+.switch {
+  display: flex;
+  margin: 0 auto;
+  padding: var(--sp-05);
+  border-radius: var(--radius-rund);
+  background: var(--rand);
+
+  button {
+    min-height: var(--hoehe-klein);
+    padding: var(--sp-1) var(--sp-2);
+    border: 0;
+    border-radius: var(--radius-rund);
+    background: none;
+    font-weight: 600;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--on);
+      color: var(--auf-dunkel);
+    }
+
+    @media (max-width: 700px) {
+      flex: 1;
+      padding-inline: var(--sp-05);
+      font-size: var(--fs-klein);
+    }
+  }
+
+  @media (max-width: 700px) {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}

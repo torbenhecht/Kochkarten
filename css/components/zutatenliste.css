@@ -1,0 +1,58 @@
+/* Zutaten im Editor */
+
+.zliste {
+  display: grid;
+  gap: var(--sp-2);
+
+  h3 {
+    margin: 0 0 var(--sp-1);
+    font-size: var(--fs-klein);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--gedaempft);
+  }
+}
+
+.zzeile {
+  display: grid;
+  grid-template-columns: 76px 112px minmax(0, 1fr) var(--hoehe-klein);
+  gap: var(--sp-1);
+  align-items: center;
+  margin-bottom: var(--sp-1);
+
+  span {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
+  input {
+    text-align: right;
+  }
+
+  input,
+  select {
+    padding-inline: var(--sp-1);
+  }
+
+  /* schmale Spalte: kleinerer Pfeil, näher am Rand */
+  select {
+    --chevron-groesse: 20px;
+    --chevron-rand: 6px;
+    padding-right: calc(var(--chevron-groesse) + var(--chevron-rand));
+  }
+
+  .zu {
+    width: var(--hoehe-klein);
+    height: var(--hoehe-klein);
+
+    svg {
+      width: 20px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: 54px 82px minmax(0, 1fr) var(--hoehe-klein);
+    gap: var(--sp-1);
+  }
+}

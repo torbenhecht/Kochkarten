@@ -1,0 +1,39 @@
+/* Einstieg: lädt alle Teile. Spätere Dateien überschreiben frühere. */
+
+/* Grundlagen */
+@import url("css/tokens.css");
+@import url("css/schriften.css");
+@import url("css/basis.css");
+
+/* Components: wiederverwendbare Bausteine */
+@import url("css/components/button.css");
+@import url("css/components/icon-button.css");
+@import url("css/components/link.css");
+@import url("css/components/chip.css");
+@import url("css/components/filter.css");
+@import url("css/components/switch.css");
+@import url("css/components/eingabefeld.css");
+@import url("css/components/formular.css");
+@import url("css/components/navigation.css");
+@import url("css/components/meldung.css");
+@import url("css/components/leerzustand.css");
+@import url("css/components/dialog.css");
+@import url("css/components/rezeptkarte.css");
+@import url("css/components/timeline.css");
+@import url("css/components/zeitbalken.css");
+@import url("css/components/zutatenliste.css");
+@import url("css/components/schrittliste.css");
+
+/* Bereiche: Aufbau der einzelnen Ansichten */
+@import url("css/bereiche/startseite.css");
+@import url("css/bereiche/sammlung.css");
+@import url("css/bereiche/editor.css");
+@import url("css/bereiche/zutat-waehlen.css");
+@import url("css/bereiche/schritt-hinzufuegen.css");
+@import url("css/bereiche/kartenansicht.css");
+@import url("css/bereiche/einkaufsliste.css");
+@import url("css/bereiche/einstellungen.css");
+@import url("css/bereiche/druck.css");
+
+/* Handy: muss zuletzt kommen */
+@import url("css/components/bottomsheet.css");

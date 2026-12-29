@@ -1,0 +1,173 @@
+/* Zentrale Werte: Farben, Schriften, Schriftgrößen, Abstände, Radien, Höhen, Kartenarten */
+
+:root {
+  /* Schriften */
+  --titel: Parastoo, Lora, Georgia, serif;
+  --text: "Source Sans 3", "Source Sans Pro", system-ui, sans-serif;
+
+  /* Schriftgrößen der Website */
+  --fs-klein: 15px; /* Hinweise, Rubriken, Filter */
+  --fs-text: 17px; /* Standardtext, Felder, Knöpfe */
+  --fs-gross: 19px; /* Einleitung, Zubereitung, Zeiten */
+  --fs-titel-s: 21px; /* Zusatz neben dem Titel, kleine Überschriften */
+  --fs-titel-m: 26px; /* Zutaten, Zubereitung, Auswahlfenster, Logo */
+  --fs-titel-l: clamp(30px, 4vw, 44px); /* Bereiche und Dialogtitel */
+  --fs-titel-xl: clamp(36px, 5.4vw, 60px); /* Startseite */
+  --fs-zeichen: 24px; /* Schließen, Pfeile */
+
+  /* Schriftgrößen auf der Rezeptkarte. Die Zahlen sind Figma-Pixel auf der 229 px breiten Karte:
+     --k ist ein Figma-Pixel und wächst mit der Karte mit (100cqw = Breite der Karte). */
+  --k: calc(100cqw / 229);
+  --karte-titel: calc(23.4 * var(--k));
+  --karte-zusatz: calc(12.8 * var(--k));
+  --karte-zeit: calc(12.4 * var(--k));
+  --karte-min: calc(7.8 * var(--k));
+  --karte-plus: calc(6.6 * var(--k));
+
+  /* Abstände im 8er-System: --sp-1 ist eine Stufe (8px), --sp-3 sind drei Stufen (24px).
+     --sp-05 ist die halbe Stufe für ganz enge Stellen. */
+  --sp-05: 4px;
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 32px;
+  --sp-5: 40px;
+  --sp-6: 48px;
+  --sp-10: 80px;
+
+  /* Seitenränder, wachsen mit der Bildschirmbreite */
+  --seitenrand: max(5vw, var(--sp-2), calc((100vw - 1240px) / 2)); /* links und rechts auf jeder Seite */
+  --rand-editor: clamp(var(--sp-2), 2.5vw, var(--sp-3));
+  --karte-rand: calc(12 * var(--k)); /* Innenabstand der Rezeptkarte, 12px in Figma */
+
+  /* Eckenradien, ebenfalls im 8er-System */
+  --radius-s: 8px; /* Knöpfe, Felder, Listeneinträge, Meldung */
+  --radius-m: 16px; /* Flächen, z. B. das Zutatenfeld */
+  --radius-l: 24px; /* Dialoge und Bottom Sheet */
+  --radius-rund: 999px; /* Chips, Umschalter, Schließen, Zeitbalken */
+  --karte-radius: calc(12 * var(--k)); /* Rezeptkarte, 12px in Figma */
+
+  /* Höhen von Knöpfen, Feldern und Chips */
+  --hoehe: 48px;
+  --hoehe-klein: 40px;
+  --hoehe-kopf: 80px; /* feste Kopfzeile */
+
+  /* Höhe des Editors, unabhängig vom Inhalt. Auf kleinen Fenstern bleibt etwas Rand. */
+  --hoehe-dialog: min(880px, calc(100dvh - var(--sp-3)));
+
+  /* Zeitbalken im Kartendialog: Länge einer Minute, 10 Minuten = 32px */
+  --zeit-minute: 3.2px;
+
+  /* Durchscheinendes Weiß auf farbigem Grund */
+  --weiss-flaeche: rgb(255 255 255/0.25); /* Zutatenfeld */
+  --weiss-knopf: rgb(255 255 255/0.5);
+  --weiss-hover: rgb(255 255 255/0.8);
+
+  color-scheme: light;
+
+  /* Farben aus den Figma-Tokens */
+  --surface: #efe9db;
+  --on: #2d2d2d;
+
+  /* Ergänzungen für die Website */
+  --hell: #fbf8f0;
+  --gelb: #fbc250;
+  --rand: #cfc6b1;
+  --linie: #d8cfba;
+  --gedaempft: #5d574b;
+  --fehler: #9c2224;
+
+  /* Dunkler Grund der Meldungen */
+  --nacht: #2f2b3c;
+
+  /* Schrift auf dunklem Grund: Knöpfe, aktiver Umschalter, gewählte Chips, Meldung */
+  --auf-dunkel: #fff;
+
+  /* Pfeil in Auswahlfeldern, im Strich wie Zahnrad und Schließen. Die Farbe ist --on (%232d2d2d), Variablen gehen in einem Bild nicht. */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232d2d2d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 9l6.5 6.5L18.5 9'/%3E%3C/svg%3E");
+
+  /* Schatten und Abdunklung */
+  --schatten-karte: 0 2px 0 rgb(0 0 0/0.08);
+  --schatten-karte-hover: 0 8px 22px rgb(47 43 60/0.24);
+  --schatten-essen: drop-shadow(-1.2cqw 2.2cqw 1.4cqw rgb(30 20 30/0.35));
+  --abdunklung: rgb(35 31 46/0.72); /* Seite hinter einem Dialog */
+
+  /* auf dem Handy ist alles groß genug für den Finger */
+  @media (max-width: 700px) {
+    --hoehe-klein: 48px;
+    --hoehe-kopf: 64px;
+  }
+}
+
+
+/* Farbwelten der Kartenarten aus den Figma-Tokens: --bg = Background, --ink = On Background, --main = Primary */
+[data-farbe="haupt"] {
+  /* Hauptgerichte */
+  --bg: #eac1c2;
+  --ink: #412627;
+  --main: #c85d5f;
+}
+
+[data-farbe="beilage"] {
+  /* Beilagen */
+  --bg: #d8dcec;
+  --ink: #292c3c;
+  --main: #99a3cd;
+}
+
+[data-farbe="sosse"] {
+  /* Soßen */
+  --bg: #ded9ef;
+  --ink: #2f2b3c;
+  --main: #a99bd4;
+}
+
+[data-farbe="salat"] {
+  /* Salate */
+  --bg: #cde5ce;
+  --ink: #243925;
+  --main: #7bba7e;
+}
+
+[data-farbe="suppe"] {
+  /* Suppen */
+  --bg: #fde8bc;
+  --ink: #3f3625;
+  --main: #fbc250;
+}
+
+[data-farbe="fruehstueck"] {
+  /* Frühstück */
+  --bg: #cfebee;
+  --ink: #25383a;
+  --main: #80cbd3;
+}
+
+[data-farbe="backen"] {
+  /* Backen */
+  --bg: #f8e3d3;
+  --ink: #342c25;
+  --main: #ecb68a;
+}
+
+[data-farbe="dessert"] {
+  /* Desserts */
+  --bg: #f6d9eb;
+  --ink: #382631;
+  --main: #e69cca;
+}
+
+[data-farbe="getraenk"] {
+  /* Getränke */
+  --bg: #bfdfd6;
+  --ink: #28453d;
+  --main: #7bbaa9;
+}
+
+/* In der Übersicht sind die Karten klein, dort sind Zeiten und Zusatz größer, damit sie lesbar bleiben */
+.klein-karte {
+  --karte-zusatz: calc(15 * var(--k));
+  --karte-zeit: calc(12 * var(--k));
+  --karte-min: calc(12 * var(--k));
+  --karte-plus: calc(9 * var(--k));
+}

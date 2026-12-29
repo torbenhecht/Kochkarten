@@ -1,0 +1,48 @@
+/* Fenster: Schritt hinzufügen */
+
+.s-wahl {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+
+  .switch {
+    margin: 0;
+    justify-self: start;
+
+    @media (max-width: 700px) {
+      order: 0;
+      justify-self: stretch;
+    }
+  }
+
+  label {
+    display: grid;
+    gap: var(--sp-05);
+    font-weight: 600;
+  }
+
+  textarea {
+    font-weight: 400;
+  }
+}
+
+#s-karten {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.s-frage {
+  font-weight: 600;
+}
+
+#s-treffer {
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+  }
+
+  .mk {
+    --e: 1.8px;
+  }
+}

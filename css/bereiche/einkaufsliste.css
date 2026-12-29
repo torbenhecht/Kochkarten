@@ -1,0 +1,74 @@
+/* Fenster: Einkaufsliste */
+
+.e-wahl {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+
+  a {
+    color: inherit;
+  }
+
+  details {
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--radius-s);
+    background: var(--hell);
+
+    ol {
+      display: grid;
+      gap: var(--sp-1);
+      margin: var(--sp-1) 0 var(--sp-2);
+      padding-left: var(--sp-3);
+    }
+  }
+
+  summary {
+    padding: var(--sp-1) 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.e-karten {
+  display: grid;
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* Mini-Karte neben „Auch Zutaten für …“, hier und auf der Rezeptseite */
+:is(.e-karten, .z-dazu) .haken span {
+  --e: 1.8px;
+  display: flex;
+}
+
+.e-liste {
+  display: grid;
+  gap: var(--sp-3);
+
+  h3 {
+    margin: 0 0 var(--sp-05);
+    font-size: var(--fs-klein);
+    font-weight: 600;
+    color: var(--gedaempft);
+  }
+
+  .haken {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    border-bottom: 1px solid var(--linie);
+
+    &:not(:has(:checked)) {
+      color: var(--gedaempft);
+
+      span {
+        text-decoration: line-through;
+      }
+    }
+  }
+
+  b {
+    font-weight: 600;
+  }
+}
