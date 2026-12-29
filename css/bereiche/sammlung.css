@@ -31,6 +31,22 @@
   }
 }
 
+/* Kartenarten: auf dem Handy immer eine Zeile zum Wischen, bis an den Bildschirmrand */
+#arten {
+  @media (max-width: 700px) {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--seitenrand));
+    padding: var(--sp-05) var(--seitenrand);
+    overflow-x: auto;
+    scroll-padding-inline: var(--seitenrand);
+    scrollbar-width: none;
+
+    .chip {
+      flex: none;
+    }
+  }
+}
+
 /* Filter „Gemerkt“ */
 #nur-gemerkt {
   flex: none;
