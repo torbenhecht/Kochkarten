@@ -39,17 +39,22 @@ async function teile(k) {
 }
 
 /* ---------- Sammlung ---------- */
-let art = '';
-function maleSammlung() {
-  $('#arten').innerHTML = artenChips(art);
-  $('#faecher').innerHTML = faecherKarten().map(k => knopf(k, false)).join('');
+let art = '', faecherStand = '';
+function maleSammlung() { // Beim Filtern darf die Seite nicht springen: Chips und Karten oben bleiben stehen, nur das Raster wird neu gebaut
+  if (!$('#arten').children.length) $('#arten').innerHTML = artenChips(art);
+  for (const b of $('#arten').children) b.setAttribute('aria-pressed', b.dataset.art === art);
+  const faecher = faecherKarten().map(k => knopf(k, false)).join('');
+  if (faecher !== faecherStand) $('#faecher').innerHTML = faecherStand = faecher;
   const q = $('#suche').value.trim().toLowerCase();
   const l = alle().filter(k => (!art || k.cat === art) && (!nurGemerkt || gemerkt.includes(k.id)) && (!$('#ern').value || passtZu(k, $('#ern').value)) && (!q || (k.name + ' ' + k.sub + ' ' + Object.values(k.ing).join(' ')).toLowerCase().includes(q)));
   const gefiltert = q || $('#ern').value, leerHerz = nurGemerkt && !gefiltert && !art, zahl = alle().filter(k => gemerkt.includes(k.id)).length;
   $('#nur-gemerkt').setAttribute('aria-pressed', nurGemerkt); $('#gemerkt-zahl').textContent = zahl || '';
-  $('#raster').innerHTML = l.length
+  const raster = $('#raster'), hoehe = raster.offsetHeight, unten = document.documentElement.scrollHeight - scrollY - innerHeight; // so viel Seite liegt noch unter dem Fenster
+  raster.style.minHeight = hoehe + 'px';
+  raster.innerHTML = l.length
     ? l.map(k => `<div class="stueck">${knopf(k)}</div>`).join('')
     : `<div class="leer" ${art ? farbe(art) : ''}><strong>${leerHerz ? 'Noch nichts gemerkt' : gefiltert || nurGemerkt ? 'Keine passende Karte' : art ? 'Noch keine Karte in ' + ARTEN[art] : 'Noch keine Karten'}</strong><span>${leerHerz ? 'Öffne ein Rezept und tippe oben rechts auf das Herz.' : gefiltert || nurGemerkt ? 'Ändere die Suche oder die Filter.' : 'Schau bald wieder vorbei.'}</span>${$('#nav-neu') ? '<button class="btn" type="button" data-neu>Karte anlegen</button>' : ''}</div>`;
+  raster.style.minHeight = Math.max(0, hoehe - Math.max(0, unten)) + 'px'; // bei wenigen Treffern nur so weit kürzen, dass die Seite stehen bleibt
   maleVerwaltung();
 }
 
@@ -198,7 +203,7 @@ document.addEventListener('click', e => {
   else if ('merken' in d) merke(aktuell());
   else if ('teilen' in d) teile(aktuell());
   else if (b.id === 'nur-gemerkt') { nurGemerkt = !nurGemerkt; maleSammlung(); }
-  else if ('art' in d) { art = d.art; maleSammlung(); $(`[data-art="${art}"]`).focus(); }
+  else if ('art' in d) { art = d.art; maleSammlung(); }
 });
 if ($('#sammlung')) for (const id of ['suche', 'ern']) $('#' + id).addEventListener('input', maleSammlung);
 maleZeit();

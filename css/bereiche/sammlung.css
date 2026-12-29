@@ -68,6 +68,7 @@
 .raster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  align-content: start;
   gap: var(--sp-3) var(--sp-3);
   margin-top: var(--sp-3);
 
