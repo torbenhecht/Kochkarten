@@ -128,8 +128,8 @@ function zutatenFeld(k, wahl = {}) {
   const waehler = k.p ? `<label class="personen" for="r-personen">${PERSON}<span class="vh">Personen</span><select id="r-personen" autocomplete="off">${zahlen.map(n => `<option${n === personen ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : '';
   return `<div class="z-kopf"><h2>Zutaten</h2>${waehler}</div>${dazu.length ? `<div class="z-dazu">${dazu.map(v => auchFuer(v, mit.includes(v.id), 'rk-' + esc(v.id), 'data-rkarte')).join('')}</div>` : ''}${zutatenHtml(k, wahl)}<button class="btn dunkel" type="button" data-einkauf="${esc(k.id)}">Auf die Einkaufsliste</button>`;
 }
-/* Die ganze Seite eines Rezepts. knoepfe: zusätzliche Knöpfe in der Fußzeile, nur in der Bearbeitungsfassung */
-function rezeptSeite(k, knoepfe = '') {
+/* Die ganze Seite eines Rezepts. knoepfe: zusätzliche Knöpfe in der Fußzeile, nur in der Bearbeitungsfassung; ende: Links zu Impressum und Datenschutz, nur öffentlich */
+function rezeptSeite(k, knoepfe = '', ende = '') {
   const { art, zeiten, zutaten, bezug, bild, schritte } = kartenTeile(k), steckt = alle().filter(a => a.id !== k.id && verweise(a).includes(k));
   return `<div class="band r-in">
 <div class="d-name"><h1 id="r-titel" tabindex="-1">${esc(k.name)}</h1>${k.sub ? `<p class="d-sub">${esc(k.sub)}</p>` : ''}</div>
@@ -143,7 +143,7 @@ function rezeptSeite(k, knoepfe = '') {
     ${bezug('Steckt in', steckt)}
   </div>
 </div>
-</div>
+${ende}</div>
 <div class="ed-fuss">${knoepfe}<button class="btn dunkel" type="button" data-drucken>Drucken</button></div>`;
 }
 

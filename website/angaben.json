@@ -2,5 +2,10 @@
   "name": "Kochkarten",
   "beschreibung": "Rezeptkarten, die aufeinander verweisen: Jede Karte ist ein Baustein, der zu mehreren Gerichten passt. Mit Einkaufsliste und zum Ausdrucken.",
   "autor": "",
-  "beiGoogle": false
+  "beiGoogle": false,
+  "impressum": {
+    "name": "",
+    "ort": "",
+    "email": ""
+  }
 }

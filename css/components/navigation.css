@@ -65,34 +65,35 @@
       flex: none;
       margin-right: 0;
     }
+  }
 
-    #nav-alle {
-      --e: 1.6px;
-      gap: var(--sp-1);
-      padding-inline: var(--sp-2);
-      white-space: nowrap;
+  /* „Alle Karten“ oder zurück zum vorigen Rezept, mit Pfeil */
+  #nav-alle {
+    --e: 1.6px;
+    gap: var(--sp-1);
+    padding-inline: var(--sp-2);
+    white-space: nowrap;
 
-      .pfeil {
-        font-size: var(--fs-zeichen);
-        line-height: 1;
-      }
+    .pfeil {
+      font-size: var(--fs-zeichen);
+      line-height: 1;
+    }
 
-      .mini {
-        display: flex;
-        flex: none;
-      }
+    .mini {
+      display: flex;
+      flex: none;
+    }
 
-      .text {
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
+    .text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-      /* auf dem Handy reichen Pfeil, Mini-Karte und Name */
-      @media (max-width: 700px) {
-        .lang {
-          position: absolute;
-          clip-path: inset(50%);
-        }
+    /* auf dem Handy reichen Pfeil, Mini-Karte und Name */
+    @media (max-width: 700px) {
+      .lang {
+        position: absolute;
+        clip-path: inset(50%);
       }
     }
   }

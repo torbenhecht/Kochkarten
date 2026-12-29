@@ -15,10 +15,14 @@ const lies = pfad => readFileSync(join(WURZEL, pfad), 'utf8');
 const schreibe = (pfad, inhalt) => { mkdirSync(dirname(join(ZIEL, pfad)), { recursive: true }); writeFileSync(join(ZIEL, pfad), inhalt); };
 const abbruch = text => { console.error('Abgebrochen: ' + text); process.exit(1); };
 
-const { name: SEITE, beschreibung: BESCHREIBUNG, autor: AUTOR, beiGoogle: GOOGLE } = JSON.parse(lies('website/angaben.json'));
+const { name: SEITE, beschreibung: BESCHREIBUNG, autor: AUTOR, beiGoogle: GOOGLE, impressum: IMPRESSUM = {} } = JSON.parse(lies('website/angaben.json'));
 let BASIS = (process.env.BASIS_URL || '').trim().replace(/\/+$/, '');
 if (BASIS && !/^https?:\/\/[^\s"<>]+$/.test(BASIS)) abbruch(`BASIS_URL „${BASIS}“ ist keine Webadresse.`);
 BASIS = BASIS.replace(/^http:/, 'https:');
+/* Ohne Impressum geht die Website nicht online */
+const fehlt = ['name', 'ort', 'email'].filter(f => !String(IMPRESSUM[f] || '').trim());
+if (fehlt.length) abbruch(`In website/angaben.json fehlt unter „impressum“ noch: ${fehlt.join(', ')}.`);
+if (!/^[^\s@"<>]+@[^\s@"<>]+\.[a-z]{2,}$/i.test(IMPRESSUM.email.trim())) abbruch(`Die E-Mail-Adresse „${IMPRESSUM.email}“ in website/angaben.json stimmt nicht.`);
 
 /* ---------- Rezepte laden: derselbe Code wie im Browser, dieselben Prüfungen ---------- */
 const welt = vm.createContext({ structuredClone, console });
@@ -73,8 +77,10 @@ const nimm = (html, was) => html.replace(new RegExp(`<!-- ${was} -->[\\s\\S]*?<!
 const ersetze = (html, alt, neu) => { if (html.split(alt).length !== 2) abbruch(`In index.html fehlt „${alt.slice(0, 60)}“ oder kommt mehrfach vor.`); return html.replace(alt, () => neu); };
 const benutzt = new Set(fertig.map(k => k.sym).filter(Boolean));
 const SCHUTZ = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'`;
-/* pfad: Weg von der Seite zurück zur Startseite; ort: Adresse der Seite, null = nicht für Suchmaschinen */
-function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 'haupt', kennung = '' }) {
+const rechtliches = pfad => `<nav class="rechtliches" aria-label="Rechtliches"><a href="${pfad}impressum/">Impressum</a><a href="${pfad}datenschutz/">Datenschutz</a></nav>`;
+/* schlicht: Textseite ohne Rezeptfarben, z. B. Impressum
+   pfad: Weg von der Seite zurück zur Startseite; ort: Adresse der Seite, null = nicht für Suchmaschinen */
+function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 'haupt', kennung = '', schlicht = false }) {
   let h = nimm(vorlage, start ? 'rezept' : 'start');
   if (!kennung) h = nimm(h, 'aktionen'); // merken und teilen gibt es nur bei Rezepten
   h = h.replace(/<!-- \/?(start|rezept|aktionen) -->\n?/g, '');
@@ -92,12 +98,13 @@ function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 
   h = ersetze(h, 'href="bilder/symbol.svg"', `href="${pfad}bilder/symbol.svg"`);
   h = ersetze(h, 'href="style.css"', `href="${pfad}css/kochkarten.css"`);
   h = ersetze(h, 'id="logo" href="#"', `id="logo" href="${pfad || './'}"`);
-  if (!start) { // Kopfzeile in der Farbe des Rezepts
+  if (!start) {
     h = ersetze(h, 'id="nav-alle" href="#sammlung" hidden', `id="nav-alle" href="${pfad}#sammlung"`);
     if (kennung) h = ersetze(h, 'id="nav-aktionen" hidden', 'id="nav-aktionen"');
-    h = ersetze(h, '<header class="band kopf">', `<header class="band kopf" data-farbe="${esc(art)}">`);
+    if (!schlicht) h = ersetze(h, '<header class="band kopf">', `<header class="band kopf" data-farbe="${esc(art)}">`);
   }
-  h = ersetze(h, '<section class="rezept" id="rezept" hidden></section>\n', inhalt && `<section class="rezept" id="rezept"${kennung && ` data-id="${esc(kennung)}"`} data-farbe="${esc(art)}">${inhalt}</section>\n`);
+  h = ersetze(h, '<section class="rezept" id="rezept" hidden></section>\n', schlicht ? `<section class="band textseite">${inhalt}</section>\n` : inhalt && `<section class="rezept" id="rezept"${kennung && ` data-id="${esc(kennung)}"`} data-farbe="${esc(art)}">${inhalt}</section>\n`);
+  if (start || schlicht) h = ersetze(h, '</main>\n', `</main>\n<footer class="band ende">${rechtliches(pfad)}</footer>\n`);
   return ersetze(h, '</body>', ['daten', 'basis', 'seite'].map(d => `<script src="${pfad}js/${d}.js"></script>\n`).join('') + '</body>').replace(/\n{2,}/g, '\n');
 }
 const mitPfad = (pfad, code) => { welt.WEG = pfad; return tu(`PFAD = WEG; ${code}`); };
@@ -130,13 +137,19 @@ for (const k of fertig) {
     ...(diaeten.length && { suitableForDiet: diaeten.map(d => 'https://schema.org/' + d) }),
     recipeIngredient: zutaten, recipeInstructions: schritte.map(t => ({ '@type': 'HowToStep', text: t }))
   };
-  schreibe(k.url + 'index.html', seite({ pfad: '../../', ort: k.url, titel: `${voll} – ${SEITE}`, text, bild: k.bild, daten, inhalt: mitPfad('../../', 'rezeptSeite(K)'), art: k.cat, kennung: k.id }));
+  schreibe(k.url + 'index.html', seite({ pfad: '../../', ort: k.url, titel: `${voll} – ${SEITE}`, text, bild: k.bild, daten, inhalt: mitPfad('../../', `rezeptSeite(K, '', ${JSON.stringify(rechtliches('../../'))})`), art: k.cat, kennung: k.id }));
+}
+
+/* Impressum und Datenschutz: Texte in website/impressum.html und website/datenschutz.html, die Angaben dazu in angaben.json */
+for (const [ort, titel] of [['impressum', 'Impressum'], ['datenschutz', 'Datenschutz']]) {
+  const inhalt = lies(`website/${ort}.html`).replace(/\{\{(\w+)\}\}/g, (_, f) => esc(f === 'seite' ? SEITE : IMPRESSUM[f]?.trim() ?? abbruch(`Unbekannter Platzhalter {{${f}}} in website/${ort}.html.`)));
+  schreibe(`${ort}/index.html`, seite({ pfad: '../', ort: null, titel: `${titel} – ${SEITE}`, text: `${titel} von ${SEITE}`, schlicht: true, inhalt }));
 }
 
 /* Seite nicht gefunden: kann unter jeder Adresse erscheinen, braucht deshalb einen festen Weg zur Startseite */
 const fest = (BASIS ? new URL(BASIS).pathname.replace(/\/+$/, '') : '') + '/';
 schreibe('404.html', seite({ pfad: fest, ort: null, titel: `Seite nicht gefunden – ${SEITE}`, text: 'Diese Seite gibt es nicht.',
-  inhalt: `<div class="band r-in"><div class="d-name"><h1>Diese Karte gibt es nicht</h1></div><p>Vielleicht wurde sie umbenannt oder entfernt.</p></div>` }));
+  inhalt: `<div class="band r-in"><div class="d-name"><h1>Diese Karte gibt es nicht</h1></div><p>Vielleicht wurde sie umbenannt oder entfernt.</p>${rechtliches(fest)}</div>` }));
 
 /* Für Suchmaschinen */
 /* Solange beiGoogle auf false steht, bittet jede Seite Suchmaschinen, sie nicht aufzunehmen. robots.txt sperrt nichts, sonst könnten sie das nicht lesen. */

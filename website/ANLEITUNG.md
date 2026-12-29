@@ -10,10 +10,11 @@ Es gibt zwei Fassungen:
 1. **Konto:** Leg auf github.com ein Konto an und schalte die Zwei-Faktor-Anmeldung ein. Wer in dein Konto kommt, kann die Website ändern.
 2. **E-Mail schützen:** Auf GitHub unter „Settings > Emails“ den Haken bei „Keep my email addresses private“ setzen. Dort steht auch eine Ersatzadresse, die auf `@users.noreply.github.com` endet. Wähle sie in GitHub Desktop unter „Settings > Git“ aus, sonst steht deine echte Adresse öffentlich an jeder Änderung.
 3. **Projekt:** Installiere GitHub Desktop (desktop.github.com) und melde dich an. Wähle „File > Add Local Repository“, dann diesen Ordner und „create a repository“.
-4. **Ablauf aktivieren:** Verschiebe die Datei `../.github/workflows/veroeffentlichen.yml` in den Ordner `.github/workflows`. Er ist schon angelegt, im Finder aber versteckt. Mit Cmd + Umschalt + Punkt wird er sichtbar, in deinem Code-Editor siehst du ihn sowieso. Erst dort führt GitHub die Datei aus.
-5. **Hochladen:** Klicke auf „Publish repository“ und nimm den Haken bei „Keep this code private“ weg. Mit einem kostenlosen Konto geht die Website nur mit einem öffentlichen Projekt. Leg also nichts Privates in diesen Ordner.
-6. **Website einschalten:** Öffne das Projekt auf github.com, dann „Settings > Pages“, und stelle „Source“ auf „GitHub Actions“.
-7. **Erster Lauf:** Unter „Actions“ steht „Website veröffentlichen“. Der erste Lauf ist vermutlich rot, weil Schritt 6 noch fehlte. Starte ihn mit „Run workflow“ neu. Wird er grün, steht dort die Adresse deiner Website.
+4. **Ablauf aktivieren:** Die Datei `veroeffentlichen.yml` muss im Ordner `.github/workflows` liegen. Nur dort führt GitHub sie aus. (Erledigt)
+5. **Impressum:** Trag in `website/angaben.json` unter `impressum` deinen Namen, deinen Wohnort (nur den Ort) und eine E-Mail-Adresse ein. Ohne diese Angaben bricht der Bau ab, und die Website geht nicht online. Die Texte stehen in `website/impressum.html` und `website/datenschutz.html`.
+6. **Hochladen:** Klicke auf „Publish repository“ und nimm den Haken bei „Keep this code private“ weg. Mit einem kostenlosen Konto geht die Website nur mit einem öffentlichen Projekt. Leg also nichts Privates in diesen Ordner.
+7. **Website einschalten:** Öffne das Projekt auf github.com, dann „Settings > Pages“, und stelle „Source“ auf „GitHub Actions“.
+8. **Erster Lauf:** Unter „Actions“ steht „Website veröffentlichen“. Der erste Lauf ist vermutlich rot, weil Schritt 7 noch fehlte. Starte ihn mit „Run workflow“ neu. Wird er grün, steht dort die Adresse deiner Website.
 
 ## Deine Domain verbinden
 
@@ -47,6 +48,7 @@ Nach ein bis zwei Minuten ist die Website aktuell. Die Datei ist zugleich deine 
 
 ## Gut zu wissen
 
+- Impressum und Datenschutz passen zu einer Website ohne Einnahmen, ohne Statistik und ohne fremde Dienste. Kommt Werbung, ein Verkauf oder ein neuer Dienst dazu, müssen sie vorher angepasst werden. Bei Einnahmen brauchst du in Österreich auch eine zustellfähige Anschrift.
 - Die Adresse eines Rezepts kommt aus seinem Namen. Benennst du es um, ändert sich die Adresse, und alte Links führen ins Leere.
 - Name, Beschreibung und Autor der Website stehen in `website/angaben.json`. Der Autor erscheint nur in den Daten für Google. Bleibt er leer, wird er weggelassen.
 - Auf dem eigenen Rechner bauen (nur mit Node.js): `node website/bauen.mjs`. Das Ergebnis liegt im Ordner `oeffentlich`.
