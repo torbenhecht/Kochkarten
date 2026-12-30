@@ -137,6 +137,34 @@
   }
  ],
  "geloescht": [],
+ "sets": [
+  {
+   "id": "set-e-my9qedmnby14u",
+   "name": "Bella Italia",
+   "text": "Von der Toskana bis in die Alpen",
+   "titel": false,
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": [
+    "e-my8jv70bripam",
+    "lasagne",
+    "bechamel"
+   ]
+  },
+  {
+   "id": "set-e-my9qufvdm0iv9",
+   "name": "Lavante",
+   "text": "",
+   "titel": false,
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": [
+    "e-my8qljhuo4tr7"
+   ]
+  }
+ ],
  "zutaten": {
   "geaendert": [
    {
