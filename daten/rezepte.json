@@ -2,6 +2,79 @@
  "kochkarten": 1,
  "karten": [
   {
+   "id": "e-myamcgr7axe7o",
+   "name": "Beluga-Linsen",
+   "sub": "mit Hiziki-Algen",
+   "cat": "beilage",
+   "t": 10,
+   "x": 20,
+   "p": 4,
+   "sym": "vegan",
+   "ern": [
+    "vegan"
+   ],
+   "ing": {
+    "gemuese": "½ Zitrone\n1 TL Hiziki-Algen\n1 cm Ingwer",
+    "vorrat": "1 Tasse Beluga Linsen",
+    "fluessig": "2 EL Tamari\n4 EL Olivenöl",
+    "gewuerze": "4 Wacholderbeeren\n1 Blatt Lorbeerblätter\n1 TL Bohnenkraut"
+   },
+   "steps": "Die Algen 10 Minute mit heißem Wasser einweichen lassen.\nDie halbe Zitrone grob und den Ingwer fein würfeln.\nDie Linsen gut waschen und mit Wacholderbeeren, Algen, Lorbeerblatt, Bohnenkraut, Zitrone und Ingwer in einem Topf mit 2 Tassen kaltem Wasser aufkochen. Alles etwa 20 Minuten köcheln lassen.\nMit Tamari und Olivenöl abschmecken und servieren.",
+   "info": "",
+   "bild": "",
+   "breite": 0,
+   "dreh": 0
+  },
+  {
+   "id": "e-myam62kau9b5i",
+   "name": "Rahmspinat",
+   "sub": "",
+   "cat": "beilage",
+   "t": 25,
+   "x": 0,
+   "p": 4,
+   "sym": "blatt",
+   "ern": [
+    "vegetarisch"
+   ],
+   "ing": {
+    "gemuese": "1 kg Spinat",
+    "gewuerze": "1 Prise Pfeffer\n1 Prise Salz"
+   },
+   "steps": "Die [Béchamel Sauce] zubereiten.\nDen Spinat fein hacken und portionsweise in eine erhitzte Pfanne mit Olivenöl 2–3 Minuten garen, bis er zusammenfällt.\nDie Béchamelsauce unter den Spinat rühren und mit Salz und Pfeffer abschmecken.",
+   "info": "",
+   "bild": "",
+   "breite": 0,
+   "dreh": 0
+  },
+  {
+   "id": "e-myam1s2bp9bvv",
+   "name": "Clam Chowder",
+   "sub": "New England",
+   "cat": "suppe",
+   "t": 20,
+   "x": 30,
+   "p": 4,
+   "sym": "meer",
+   "ern": [
+    "mediterran"
+   ],
+   "ing": {
+    "fleisch": "200 g Gekochte Miesmuscheln",
+    "gemuese": "2 Stangen Staudensellerie\n1 Zwiebel\n3 Knoblauchzehen\n6 mehlige Kartoffeln",
+    "milch": "2 EL Butter\n350 ml Sahne\n350 ml Milch",
+    "getreide": "40 g Mehl",
+    "fluessig": "360 ml Fischfond\n2 EL Rapsöl",
+    "kraeuter": "½ Bund Petersilie",
+    "gewuerze": "1 Blatt Lorbeerblätter\n1½ TL Salz\n¼ TL Weißer Pfeffer"
+   },
+   "steps": "Kartoffeln ca. 20 Minuten kochen. Währenddessen Zwiebel, Sellerie und Knoblauch grob würfeln.\nDas gewürfelte Gemüse anschließend im Bratöl ca. 4 Minuten glasig anbraten. Butter zugeben, Mehl einrühren und 1 Minute anschwitzen. Milch und Fond nach und nach unterrühren, bis die Sauce eindickt.\nLorbeerblatt, Salz und Pfeffer zugeben und bei niedriger Hitze ca. 20 Minuten köcheln lassen. Lorbeerblatt entfernen und pürieren.\nGekochte Kartoffeln würfeln, mit Sahne und Muscheln unterrühren und kurz aufkochen.\nMit Speck und fein gehackter Petersilie servieren.",
+   "info": "",
+   "bild": "",
+   "breite": 0,
+   "dreh": 0
+  },
+  {
    "id": "e-myalric7u0vso",
    "name": "Knoblauchöl",
    "sub": "",
@@ -244,7 +317,7 @@
   {
    "id": "lasagne",
    "name": "Lasagne",
-   "sub": "Klassisch",
+   "sub": "",
    "cat": "haupt",
    "t": 30,
    "x": 60,
@@ -266,7 +339,7 @@
  "sets": [
   {
    "id": "set-e-my9qedmnby14u",
-   "name": "Bella Italia",
+   "name": "Italienisch",
    "text": "Ein Stück Italien für deine Küche! Entdecke die Vielfalt der italienischen Küche – von knuspriger Pizza und hausgemachter Pasta über aromatische Saucen bis hin zu mediterranen Köstlichkeiten. Mit einfachen Kombinationen und authentischen Zutaten holst du dir das italienische Lebensgefühl direkt auf den Teller. Buon appetito!",
    "titel": false,
    "rubrik": "laender",
@@ -300,7 +373,9 @@
    "bild": "",
    "grund": "#1f2a52",
    "schrift": "#fbc250",
-   "karten": []
+   "karten": [
+    "e-myamcgr7axe7o"
+   ]
   },
   {
    "id": "set-e-mya263lmf8mpa",
@@ -562,7 +637,8 @@
     "p": "Khaki",
     "u": [
      "Stück"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-mya4fe2v8ge40",
@@ -571,7 +647,8 @@
     "p": "Hanfsamen",
     "u": [
      "EL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-mya4fkmi33g60",
@@ -590,7 +667,8 @@
     "p": "Kürbiskerne",
     "u": [
      "EL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-mya4g6geu9x8r",
@@ -599,7 +677,8 @@
     "p": "Leinöl",
     "u": [
      "EL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-mya4grepbkxq0",
@@ -608,7 +687,8 @@
     "p": "Magerquark",
     "u": [
      "g"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myakd2vnhrhly",
@@ -617,7 +697,8 @@
     "p": "Granatapfel",
     "u": [
      "Stück"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myakex67emgbf",
@@ -626,7 +707,8 @@
     "p": "Sesam",
     "u": [
      "EL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myakftu4xbbls",
@@ -635,7 +717,8 @@
     "p": "Paprika Edelsüß",
     "u": [
      "TL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myaki31qycqqf",
@@ -644,7 +727,8 @@
     "p": "Apfeldicksaft",
     "u": [
      "TL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myakq9fssgx5f",
@@ -653,7 +737,8 @@
     "p": "Margarine",
     "u": [
      "g"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myakrlf3bcivw",
@@ -662,7 +747,8 @@
     "p": "Zartbitterschokolade",
     "u": [
      "g"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myaksc6hwc50y",
@@ -671,7 +757,8 @@
     "p": "Mandeln gerieben",
     "u": [
      "g"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myaktgxmbmdcj",
@@ -680,7 +767,8 @@
     "p": "Nelkenköpfe",
     "u": [
      "Stück"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myakua9mxxi4v",
@@ -689,7 +777,8 @@
     "p": "Puderzucker",
     "u": [
      "EL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myakunc0ptqi5",
@@ -698,7 +787,8 @@
     "p": "Sauerkirschen",
     "u": [
      "EL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myaldbaql7wjo",
@@ -707,7 +797,8 @@
     "p": "Weizenmehl",
     "u": [
      "g"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myaldnraktuk0",
@@ -716,7 +807,8 @@
     "p": "Trockenhefe",
     "u": [
      "TL"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myalefpr8lp93",
@@ -725,7 +817,8 @@
     "p": "Sonnenblumenöl",
     "u": [
      "ml"
-    ]
+    ],
+    "v": false
    },
    {
     "id": "e-myalf8nvzpavw",
@@ -734,7 +827,108 @@
     "p": "Knoblauchöl",
     "u": [
      "ml"
-    ]
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myalwqxiwem4d",
+    "g": "fleisch",
+    "s": "Gekochte Miesmuscheln",
+    "p": "Gekochte Miesmuscheln",
+    "u": [
+     "g"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myalx4ovimlel",
+    "g": "fluessig",
+    "s": "Fischfond",
+    "p": "Fischfond",
+    "u": [
+     "ml"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myalyskv5du6o",
+    "g": "gemuese",
+    "s": "mehlige Kartoffeln",
+    "p": "mehlige Kartoffeln",
+    "u": [
+     "Stück"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myam0ki8kl2yr",
+    "g": "gewuerze",
+    "s": "Weißer Pfeffer",
+    "p": "Weißer Pfeffer",
+    "u": [
+     "TL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myam11c8ooy7y",
+    "g": "fluessig",
+    "s": "Rapsöl",
+    "p": "Rapsöl",
+    "u": [
+     "EL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myam96agb2fhb",
+    "g": "gemuese",
+    "s": "Hiziki-Algen",
+    "p": "Hiziki-Algen",
+    "u": [
+     "TL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myama0fnqgo57",
+    "g": "vorrat",
+    "s": "Beluga Linsen",
+    "p": "Beluga Linsen",
+    "u": [
+     "Tasse"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myamalep0mbri",
+    "g": "gewuerze",
+    "s": "Wacholderbeeren",
+    "p": "Wacholderbeeren",
+    "u": [
+     "Stück"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myamb73aykm67",
+    "g": "gewuerze",
+    "s": "Bohnenkraut",
+    "p": "Bohnenkraut",
+    "u": [
+     "TL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-myambo3rv5lx1",
+    "g": "fluessig",
+    "s": "Tamari",
+    "p": "Tamari",
+    "u": [
+     "EL"
+    ],
+    "v": false
    }
   ],
   "geloescht": []

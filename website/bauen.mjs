@@ -73,9 +73,9 @@ welt.FERTIGE_SETS = fertigeSets; tu('sets = FERTIGE_SETS;');
 
 /* ---------- Dateien für alle Seiten ---------- */
 cpSync(join(WURZEL, 'schriften'), join(ZIEL, 'schriften'), { recursive: true });
-for (const b of ['symbol.svg', 'app-symbol-180.png', 'app-symbol-192.png', 'app-symbol-512.png']) cpSync(join(WURZEL, 'bilder', b), join(ZIEL, 'bilder', b)); // app-symbol: für den Home-Bildschirm
+for (const b of ['symbol.svg', 'app-symbol-180.png', 'app-symbol-192.png', 'app-symbol-512.png', 'app-symbol-maske.png']) cpSync(join(WURZEL, 'bilder', b), join(ZIEL, 'bilder', b)); // app-symbol: für den Home-Bildschirm
 const KUECHE = 'kochkarten-kueche.pdf'; cpSync(join(WURZEL, 'website', KUECHE), join(ZIEL, KUECHE)); // Karte mit QR-Code zum Aufhängen, Vorlage: website/kueche.html
-schreibe('app.webmanifest', JSON.stringify({ name: SEITE, start_url: './', display: 'standalone', icons: [[192, 'any'], [512, 'any'], [512, 'maskable']].map(([n, purpose]) => ({ src: `bilder/app-symbol-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose })) })); // damit Android und Chrome die Seite als App hinzufügen können
+schreibe('app.webmanifest', JSON.stringify({ name: SEITE, start_url: './', display: 'standalone', icons: [[192, 192], [512, 512], ['maske', 512]].map(([name, n]) => ({ src: `bilder/app-symbol-${name}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: name === 'maske' ? 'maskable' : 'any' })) })); // damit Android und Chrome die Seite als App hinzufügen können. maske: mit mehr Rand für runde Symbole
 for (const datei of ['start.js', 'basis.js', 'seite.js']) schreibe('js/' + datei, lies(datei));
 const css = [...lies('style.css').matchAll(/@import url\("([^"]+)"\)/g)].map(m => lies(m[1]).replace(/url\((["']?)(?:\.\.\/)+schriften/g, 'url($1../schriften')).join('\n');
 schreibe('css/kochkarten.css', css);
