@@ -2,6 +2,30 @@
  "kochkarten": 1,
  "karten": [
   {
+   "id": "e-mya4ehv6b24hb",
+   "name": "Quark",
+   "sub": "mit Leinöl",
+   "cat": "fruehstueck",
+   "t": 10,
+   "x": 0,
+   "p": 4,
+   "sym": "blatt",
+   "ern": [
+    "vegetarisch"
+   ],
+   "ing": {
+    "gemuese": "1 Banane\n1 Apfel\n1 Khaki\n1 Orange",
+    "milch": "500 g Magerquark",
+    "vorrat": "2 EL Leinsamen\n2 EL Hanfsamen\n2 EL Kürbiskerne",
+    "fluessig": "100 ml Wasser\n4 EL Leinöl"
+   },
+   "steps": "Leinsamen, Kürbiskerne und Hanfsamen fein mahlen.\nQuark mit einem Schneebesen glatt rühren. Das Wasser langsam hinzufügen und anschließend das Leinöl unterrühren.\nAlle Früchte in kleine Würfel schneiden und dekorativ auf einem Teller anrichten.\nDie Früchte können nach Belieben ausgewählt und je nach Saison variiert werden.",
+   "info": "",
+   "bild": "",
+   "breite": 0,
+   "dreh": 0
+  },
+  {
    "id": "e-my8qljhuo4tr7",
    "name": "Tahinsauce",
    "sub": "",
@@ -95,7 +119,7 @@
   },
   {
    "id": "e-my7a7vh8gwxdm",
-   "name": "Honig-Senf-Dill-Sauce",
+   "name": "Honig-Senf-Sauce",
    "sub": "",
    "cat": "sosse",
    "t": 20,
@@ -103,13 +127,14 @@
    "p": 4,
    "sym": "vegan",
    "ern": [
-    "vegan"
+    "vegetarisch"
    ],
    "ing": {
-    "vorrat": "3 EL Akazienhonig",
+    "vorrat": "3 EL Akazienhonig\n2 EL Senf mittelscharf",
+    "fluessig": "3 EL Balsamessig\n125 ml Öl",
     "kraeuter": "3 EL Dill"
    },
-   "steps": "Den Dill säubern, trocken tupfen und fein schneiden.\nDen Honig, Senf, Zitronensaft und Öl mit dem fein geschnittenen Dill verrühren.",
+   "steps": "Den Dill säubern, trocken tupfen und fein schneiden.\nDen Honig, Senf, Essig und Öl mit dem fein geschnittenen Dill verrühren.",
    "info": "",
    "bild": "",
    "breite": 80,
@@ -141,28 +166,109 @@
   {
    "id": "set-e-my9qedmnby14u",
    "name": "Bella Italia",
-   "text": "Von der Toskana bis in die Alpen",
+   "text": "Ein Stück Italien für deine Küche! Entdecke die Vielfalt der italienischen Küche – von knuspriger Pizza und hausgemachter Pasta über aromatische Saucen bis hin zu mediterranen Köstlichkeiten. Mit einfachen Kombinationen und authentischen Zutaten holst du dir das italienische Lebensgefühl direkt auf den Teller. Buon appetito!",
    "titel": false,
+   "rubrik": "laender",
    "bild": "",
    "grund": "#1f2a52",
    "schrift": "#fbc250",
    "karten": [
-    "e-my8jv70bripam",
     "lasagne",
+    "e-my8jv70bripam",
     "bechamel"
    ]
   },
   {
    "id": "set-e-my9qufvdm0iv9",
-   "name": "Lavante",
+   "name": "Levante",
    "text": "",
    "titel": false,
+   "rubrik": "laender",
    "bild": "",
    "grund": "#1f2a52",
    "schrift": "#fbc250",
    "karten": [
     "e-my8qljhuo4tr7"
    ]
+  },
+  {
+   "id": "set-e-mya21q3tk1tnk",
+   "name": "Asiatisch",
+   "text": "",
+   "titel": false,
+   "rubrik": "laender",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": []
+  },
+  {
+   "id": "set-e-mya263lmf8mpa",
+   "name": "Schnelle Rezepte",
+   "text": "",
+   "titel": false,
+   "rubrik": "alltag",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": []
+  },
+  {
+   "id": "set-e-mya26q567fcy8",
+   "name": "Vorkochen",
+   "text": "",
+   "titel": false,
+   "rubrik": "alltag",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": [
+    "lasagne"
+   ]
+  },
+  {
+   "id": "set-e-mya3vbfj5xftj",
+   "name": "Frühling",
+   "text": "",
+   "titel": false,
+   "rubrik": "saisonal",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": []
+  },
+  {
+   "id": "set-e-mya3vh4mtx3r6",
+   "name": "Sommer",
+   "text": "",
+   "titel": false,
+   "rubrik": "saisonal",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": []
+  },
+  {
+   "id": "set-e-mya3vmfdxagrt",
+   "name": "Herbst",
+   "text": "",
+   "titel": false,
+   "rubrik": "saisonal",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": []
+  },
+  {
+   "id": "set-e-mya3vr3wi0bhq",
+   "name": "Winter",
+   "text": "",
+   "titel": false,
+   "rubrik": "saisonal",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": []
   }
  ],
  "zutaten": {
@@ -301,6 +407,81 @@
      "g"
     ],
     "v": false
+   },
+   {
+    "id": "e-my9tcv9dfkc9k",
+    "g": "fluessig",
+    "s": "Balsamessig",
+    "p": "Balsamessig",
+    "u": [
+     "EL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-my9te5489hs1b",
+    "g": "vorrat",
+    "s": "Senf mittelscharf",
+    "p": "Senf mittelscharf",
+    "u": [
+     "EL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya4eyc7b9s12",
+    "g": "gemuese",
+    "s": "Khaki",
+    "p": "Khaki",
+    "u": [
+     "Stück"
+    ]
+   },
+   {
+    "id": "e-mya4fe2v8ge40",
+    "g": "vorrat",
+    "s": "Hanfsamen",
+    "p": "Hanfsamen",
+    "u": [
+     "EL"
+    ]
+   },
+   {
+    "id": "e-mya4fkmi33g60",
+    "g": "vorrat",
+    "s": "Leinsamen",
+    "p": "Leinsamen",
+    "u": [
+     "EL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya4ftf5imdtb",
+    "g": "vorrat",
+    "s": "Kürbiskerne",
+    "p": "Kürbiskerne",
+    "u": [
+     "EL"
+    ]
+   },
+   {
+    "id": "e-mya4g6geu9x8r",
+    "g": "fluessig",
+    "s": "Leinöl",
+    "p": "Leinöl",
+    "u": [
+     "EL"
+    ]
+   },
+   {
+    "id": "e-mya4grepbkxq0",
+    "g": "milch",
+    "s": "Magerquark",
+    "p": "Magerquark",
+    "u": [
+     "g"
+    ]
    }
   ],
   "geloescht": []
@@ -314,6 +495,10 @@
   "geloescht": []
  },
  "ernaehrung": {
+  "geaendert": [],
+  "geloescht": []
+ },
+ "rubriken": {
   "geaendert": [],
   "geloescht": []
  }

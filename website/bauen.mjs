@@ -31,7 +31,7 @@ for (const datei of ['karten.js', 'zutaten.js', 'basis.js', 'pruefen.js']) tu(li
 if (existsSync(join(WURZEL, 'daten/rezepte.json'))) {
   try { welt.STAND = JSON.parse(lies('daten/rezepte.json')); } catch { abbruch('daten/rezepte.json ist beschädigt. Speichere die Datei in der Bearbeitungsfassung noch einmal.'); }
   if (!Array.isArray(welt.STAND?.karten)) abbruch('daten/rezepte.json enthält keine Kochkarten.');
-  tu(`[eGeaendert, eGeloescht] = leseEinheiten(STAND.einheiten); [sGeaendert, sGeloescht] = leseSymbole(STAND.symbole); [rGeaendert, rGeloescht] = leseErnaehrung(STAND.ernaehrung); baueEinheiten(); baueSymbole(); baueErnaehrung();
+  tu(`[eGeaendert, eGeloescht] = leseEinheiten(STAND.einheiten); [sGeaendert, sGeloescht] = leseSymbole(STAND.symbole); [rGeaendert, rGeloescht] = leseErnaehrung(STAND.ernaehrung); [tGeaendert, tGeloescht] = leseRubriken(STAND.rubriken); baueEinheiten(); baueSymbole(); baueErnaehrung(); baueRubriken();
 [zGeaendert, zGeloescht] = leseZutaten(STAND.zutaten);
 geaendert = STAND.karten.map(pruefe).filter(Boolean); geloescht = (Array.isArray(STAND.geloescht) ? STAND.geloescht : []).filter(id => typeof id === 'string');
 sets = (Array.isArray(STAND.sets) ? STAND.sets : []).map(pruefeSet).filter(Boolean);`);
@@ -73,14 +73,14 @@ welt.FERTIGE_SETS = fertigeSets; tu('sets = FERTIGE_SETS;');
 
 /* ---------- Dateien für alle Seiten ---------- */
 cpSync(join(WURZEL, 'schriften'), join(ZIEL, 'schriften'), { recursive: true });
-for (const b of ['symbol.svg', 'app-symbol-180.png', 'app-symbol-512.png']) cpSync(join(WURZEL, 'bilder', b), join(ZIEL, 'bilder', b)); // app-symbol: für den Home-Bildschirm
+for (const b of ['symbol.svg', 'app-symbol-180.png', 'app-symbol-192.png', 'app-symbol-512.png']) cpSync(join(WURZEL, 'bilder', b), join(ZIEL, 'bilder', b)); // app-symbol: für den Home-Bildschirm
 const KUECHE = 'kochkarten-kueche.pdf'; cpSync(join(WURZEL, 'website', KUECHE), join(ZIEL, KUECHE)); // Karte mit QR-Code zum Aufhängen, Vorlage: website/kueche.html
-schreibe('app.webmanifest', JSON.stringify({ name: SEITE, start_url: './', display: 'standalone', icons: [180, 512].map(n => ({ src: `bilder/app-symbol-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })) })); // Name und Symbol für Android
+schreibe('app.webmanifest', JSON.stringify({ name: SEITE, start_url: './', display: 'standalone', icons: [[192, 'any'], [512, 'any'], [512, 'maskable']].map(([n, purpose]) => ({ src: `bilder/app-symbol-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose })) })); // damit Android und Chrome die Seite als App hinzufügen können
 for (const datei of ['start.js', 'basis.js', 'seite.js']) schreibe('js/' + datei, lies(datei));
 const css = [...lies('style.css').matchAll(/@import url\("([^"]+)"\)/g)].map(m => lies(m[1]).replace(/url\((["']?)(?:\.\.\/)+schriften/g, 'url($1../schriften')).join('\n');
 schreibe('css/kochkarten.css', css);
 const alsJs = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
-const auswahl = tu('({ ARTEN, ERNAEHRUNG, GRUPPEN, EINHEITEN, SYMBOLE, SYMBOLE_EIGEN: [...eigeneSymbole], KATALOG: alleZutaten() })');
+const auswahl = tu('({ ARTEN, RUBRIKEN, ERNAEHRUNG, GRUPPEN, EINHEITEN, SYMBOLE, SYMBOLE_EIGEN: [...eigeneSymbole], KATALOG: alleZutaten() })');
 schreibe('js/daten.js', `'use strict';\n` + Object.entries({ ...auswahl, KARTEN: fertig, SETS: fertigeSets }).map(([n, w]) => `const ${n} = ${alsJs(w)};`).join('\n') + '\n');
 
 /* ---------- Seiten ---------- */
@@ -132,7 +132,8 @@ const mitPfad = (pfad, code) => { welt.WEG = pfad; return tu(`PFAD = WEG; ${code
 const aufzaehlung = BASIS && fertig.length > 1 ? { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: fertig.map((k, i) => ({ '@type': 'ListItem', position: i + 1, url: `${BASIS}/${k.url}` })) } : null;
 let start = seite({ pfad: '', ort: '', titel: SEITE + ' – Rezepte, die ineinandergreifen', text: BESCHREIBUNG, bild: fertig[0].bild, daten: aufzaehlung, start: true });
 start = ersetze(start, 'id="faecher"></div>', 'id="faecher">' + mitPfad('', `faecherKarten().map(k => knopf(k, false)).join('')`) + '</div>');
-if (fertigeSets.length) start = ersetze(start, 'id="schachteln"></div>', 'id="schachteln">' + mitPfad('', `sets.map(setKnopf).join('')`) + '</div>');
+if (fertigeSets.length) start = ersetze(start, 'id="schachteln"></div>', 'id="schachteln">' + mitPfad('', `sets.map(s => !rubrikTabs() || setRubrik(s) === standardRubrik() ? setKnopf(s) : setKnopf(s).replace('<a ', '<a hidden ')).join('')`) + '</div>');
+if (tu('rubrikTabs()')) start = ersetze(start, 'aria-label="Sets nach Rubrik" hidden></div>', 'aria-label="Sets nach Rubrik">' + tu('rubrikTabs()') + '</div>');
 start = ersetze(start, 'aria-live="polite"></div>', 'aria-live="polite">' + mitPfad('', `alle().map(k => '<div class="stueck">' + knopf(k) + '</div>').join('')`) + '</div>');
 start = ersetze(start, 'aria-label="Kartenart"></div>', 'aria-label="Kartenart">' + tu(`artenChips('')`) + '</div>');
 start = ersetze(start, '<select id="ern"></select>', '<select id="ern">' + tu('ernaehrungsWahl()') + '</select>');

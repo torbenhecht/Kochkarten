@@ -35,7 +35,7 @@ function loesche(id) { // gibt eine Funktion zurück, die das Löschen rückgän
 maleVerwaltung = () => {
   $('#status').textContent = speicherOk ? 'Neue und geänderte Karten liegen nur in diesem Browser. Mit der Datei rezepte.json bringst du sie auf die Website und auf andere Geräte.'
     : 'Dieser Browser kann gerade nichts speichern. Speichere deine Rezepte als Datei, bevor du die Seite schließt.';
-  $('#sichern').hidden = !sets.length && !geaendert.length && !geloescht.length && ![zGeaendert, zGeloescht, eGeaendert, eGeloescht, sGeaendert, sGeloescht, rGeaendert, rGeloescht].some(l => l.length);
+  $('#sichern').hidden = !sets.length && !geaendert.length && !geloescht.length && ![zGeaendert, zGeloescht, eGeaendert, eGeloescht, sGeaendert, sGeloescht, rGeaendert, rGeloescht, tGeaendert, tGeloescht].some(l => l.length);
 };
 
 /* ---------- Editor ---------- */
@@ -134,9 +134,11 @@ const SETSPEICHER = 'kochkarten.sets.v1', COVER_MAX = 900;
 function ladeSets() { try { sets = JSON.parse(localStorage.getItem(SETSPEICHER) || '[]').map(pruefeSet).filter(Boolean); } catch { sets = []; } }
 function speichereSets() { try { localStorage.setItem(SETSPEICHER, JSON.stringify(sets)); return true; } catch { return false; } }
 let setEntwurf = null, setSchritt = 1; // setSchritt: 1 = Basisdaten, 2 = Karten
-const leeresSet = () => ({ name: '', text: '', bild: '', titel: false, grund: SET_GRUND, schrift: SET_SCHRIFT, karten: [] });
+const leeresSet = () => ({ name: '', text: '', rubrik: offeneRubrik(), bild: '', titel: false, grund: SET_GRUND, schrift: SET_SCHRIFT, karten: [] });
 function oeffneSet(e) {
   setEntwurf = e; $('#se-fehler').textContent = '';
+  $('#se-rubrik').innerHTML = alleRubriken().map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  $('#se-rubrik').value = setRubrik(e);
   for (const f of ['name', 'text', 'grund', 'schrift']) $('#se-' + f).value = setEntwurf[f];
   $('#se-aufdruck').checked = setEntwurf.titel; $('#se-suche').value = '';
 }
@@ -172,18 +174,18 @@ function sichereSet() {
   sets = i < 0 ? [...sets, s] : sets.with(i, s);
   vergissEntwurf();
   if (!speichereSets()) { sets = alt; schreibeEntwurf(); geheZu(1); $('#se-fehler').textContent = 'Der Speicher im Browser ist voll. Entferne das Cover oder lösche eine Karte mit Bild.'; $('#se-fehler').scrollIntoView({ block: 'center' }); return; }
+  rubrik = setRubrik(s); // damit man es auf der Startseite gleich sieht
   maleSets(); maleVerwaltung(); beende(link(s)); melde('Set gespeichert');
 }
 function loescheSet(id) {
   const alt = sets, s = findeSet(id); sets = sets.filter(x => x.id !== id); speichereSets(); location.hash = '#sets'; maleSets(); maleVerwaltung();
   melde(`${s.name} gelöscht`, 'Rückgängig', () => { sets = alt; speichereSets(); maleSets(); maleVerwaltung(); });
 }
-function maleSets() { $('#schachteln').innerHTML = sets.map(setKnopf).join('') || '<p class="sets-leer">Fasse Karten zu einem Set zusammen, zum Beispiel für eine Länderküche. Es liegt dann hier als Schachtel.</p>'; zeigeReihen('sets'); }
 $('#seform').addEventListener('submit', e => { e.preventDefault(); if (setSchritt === 2) sichereSet(); else geheZu(2); });
 $('#se-suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); }); // sucht nur, speichert nicht
 $('#seform').addEventListener('input', e => {
   const f = e.target.id.slice(3); if (!setEntwurf) return;
-  if (['name', 'text', 'grund', 'schrift'].includes(f)) setEntwurf[f] = e.target.value;
+  if (['name', 'text', 'rubrik', 'grund', 'schrift'].includes(f)) setEntwurf[f] = e.target.value;
   else if (f === 'aufdruck') setEntwurf.titel = e.target.checked;
   else if (f !== 'suche') return;
   $('#se-fehler').textContent = ''; maleSetEntwurf();
@@ -226,6 +228,14 @@ function loescheErnaehrung(id) {
   rGeaendert = rGeaendert.filter(z => z.id !== id); if (Object.hasOwn(R_START, id)) rGeloescht = [...rGeloescht, id]; speichereErnaehrungen();
   return () => { [rGeaendert, rGeloescht] = alt; speichereErnaehrungen(); };
 }
+const TSPEICHER = 'kochkarten.rubriken.v1';
+function speichereRubriken() { baueRubriken(); return sichere(TSPEICHER, tGeaendert, tGeloescht); }
+function uebernimmRubrik(z) { tGeaendert = ersetze(tGeaendert, z); tGeloescht = tGeloescht.filter(x => x !== z.id); return speichereRubriken(); }
+function loescheRubrik(id) {
+  const alt = [tGeaendert, tGeloescht];
+  tGeaendert = tGeaendert.filter(z => z.id !== id); if (Object.hasOwn(T_START, id)) tGeloescht = [...tGeloescht, id]; speichereRubriken();
+  return () => { [tGeaendert, tGeloescht] = alt; speichereRubriken(); };
+}
 function loescheSymbol(id) {
   const alt = [sGeaendert, sGeloescht];
   sGeaendert = sGeaendert.filter(z => z.id !== id); if (Object.hasOwn(S_START, id)) sGeloescht = [...sGeloescht, id]; speichereSymbole();
@@ -234,7 +244,8 @@ function loescheSymbol(id) {
 try { [eGeaendert, eGeloescht] = leseEinheiten(JSON.parse(localStorage.getItem(ESPEICHER))); } catch { }
 try { [sGeaendert, sGeloescht] = leseSymbole(JSON.parse(localStorage.getItem(SSPEICHER))); } catch { }
 try { [rGeaendert, rGeloescht] = leseErnaehrung(JSON.parse(localStorage.getItem(RSPEICHER))); } catch { }
-baueEinheiten(); baueSymbole(); maleSymbole(); baueErnaehrung();
+try { [tGeaendert, tGeloescht] = leseRubriken(JSON.parse(localStorage.getItem(TSPEICHER))); } catch { }
+baueEinheiten(); baueSymbole(); maleSymbole(); baueErnaehrung(); baueRubriken();
 
 /* ---------- Zutaten: Katalog, Liste im Editor, Auswahlfenster ---------- */
 const ZSPEICHER = 'kochkarten.zutaten.v2';
@@ -422,7 +433,7 @@ $('#f-schritte').addEventListener('click', e => {
   else if (d.sweg) { schritte.splice(+d.sweg, 1); schreibeSchritte(); $('#f-schritt').focus(); }
 });
 
-/* ---------- Seite „Einstellungen“: Zutaten, Einheiten, Symbole und Ernährungsweisen ----------
+/* ---------- Seite „Einstellungen“: Zutaten, Einheiten, Symbole, Ernährungsweisen und Rubriken ----------
    Adressen: #einstellungen/<Bereich>, #einstellungen/<Bereich>/neu und #einstellungen/<Bereich>/<Kennung>.
    So funktionieren Zurück-Taste, Neuladen und Lesezeichen. */
 let kBereich = 'zutaten', kOffen = null, kFilter = '', kSuche = '', kRoll = 0, startRoll = 0;
@@ -431,7 +442,8 @@ const BEREICHE = {
   zutaten: { name: 'Zutaten', text: 'Diese Zutaten kannst du beim Anlegen einer Karte auswählen.', neu: 'Neue Zutat', leer: ['Keine Zutat geöffnet', 'Wähle links eine Zutat aus, um sie zu ändern.'], eintraege: () => alleZutaten(), liste: zutatenZeilen, bearbeite: bearbeiteZutat, speichere: speichereZutat },
   einheiten: { name: 'Einheiten', text: 'Damit gibst du bei jeder Zutat die Menge an.', neu: 'Neue Einheit', leer: ['Keine Einheit geöffnet', 'Wähle links eine Einheit aus, um sie zu ändern.'], eintraege: () => alleEinheiten(), liste: einheitenZeilen, bearbeite: bearbeiteEinheit, speichere: speichereEinheit },
   symbole: { name: 'Symbole', text: 'Ein Symbol zeigt oben auf der Karte, was drinsteckt.', neu: 'Neues Symbol', leer: ['Kein Symbol geöffnet', 'Wähle links ein Symbol aus, um es zu ändern.'], eintraege: () => alleSymbole(), liste: symbolZeilen, bearbeite: bearbeiteSymbol, speichere: speichereSymbol },
-  ernaehrung: { name: 'Ernährungsweisen', text: 'Damit kennzeichnest du Rezepte. Auf der Startseite kann man danach filtern.', neu: 'Neue Ernährungsweise', leer: ['Keine Ernährungsweise geöffnet', 'Wähle links eine aus, um sie zu ändern.'], eintraege: () => alleErnaehrungen(), liste: ernaehrungsZeilen, bearbeite: bearbeiteErnaehrung, speichere: speichereErnaehrung }
+  ernaehrung: { name: 'Ernährungsweisen', text: 'Damit kennzeichnest du Rezepte. Auf der Startseite kann man danach filtern.', neu: 'Neue Ernährungsweise', leer: ['Keine Ernährungsweise geöffnet', 'Wähle links eine aus, um sie zu ändern.'], eintraege: () => alleErnaehrungen(), liste: ernaehrungsZeilen, bearbeite: bearbeiteErnaehrung, speichere: speichereErnaehrung },
+  rubriken: { name: 'Rubriken', text: 'Damit ordnest du deine Sets. Auf der Startseite werden daraus Tabs.', neu: 'Neue Rubrik', leer: ['Keine Rubrik geöffnet', 'Wähle links eine Rubrik aus, um sie zu ändern.'], eintraege: () => alleRubriken(), liste: rubrikZeilen, bearbeite: bearbeiteRubrik, speichere: speichereRubrik }
 };
 const adresse = (id, bereich = kBereich) => `#einstellungen/${bereich}` + (id ? '/' + encodeURIComponent(id) : '');
 /* ---------- Anlegen und bearbeiten: eigene Seiten in mehreren Schritten ----------
@@ -702,6 +714,20 @@ function speichereErnaehrung() {
   fertig(`${name} gespeichert`);
 }
 
+/* Rubriken für Sets */
+const setsIn = id => sets.filter(s => setRubrik(s) === id).length;
+function rubrikZeilen() { return alleRubriken().map(z => kZeile(z, esc(z.name), setsIn(z.id) ? setZahl(setsIn(z.id)) : '')).join(''); }
+function bearbeiteRubrik(z) {
+  kOffen = z ? { ...z } : { id: '', name: '' };
+  maleFormular(z?.name, `<label for="k-s">Name<input id="k-s" maxlength="20" autocomplete="off" placeholder="z. B. Grillen" value="${esc(kOffen.name)}"></label>
+<p class="klein">Zu welcher Rubrik ein Set gehört, wählst du beim Anlegen des Sets. Besucher sehen nur Rubriken, in denen ein Set ist.</p>`);
+}
+function speichereRubrik() {
+  const name = $('#k-s').value.trim(), id = kOffen.id || neueId(), doppelt = alleRubriken().find(x => x.id !== id && gleich(x.name, name));
+  if (kFehler(!name ? 'Gib der Rubrik einen Namen.' : doppelt ? `„${doppelt.name}“ gibt es schon.` : '')) return;
+  uebernimmRubrik({ id, name }); fertig(`${name} gespeichert`);
+}
+
 $('#k-filter').innerHTML = [['', 'Alle'], ...Object.entries(GRUPPEN), ['immer', 'Immer zu Hause']].map(([g, name]) => `<button type="button" data-kfilter="${g}">${esc(name)}</button>`).join('');
 $('#kform').addEventListener('submit', e => { e.preventDefault(); if (kOffen) BEREICHE[kBereich].speichere(); });
 $('#k-suche').addEventListener('input', e => { kSuche = e.target.value; kFilter = ''; maleKListe(); });
@@ -719,6 +745,7 @@ $('#kform').addEventListener('click', e => {
     const z = kOffen;
     if (kBereich === 'einheiten') geloeschtMelden(`${z.s} gelöscht`, loescheEinheit(z.id));
     else if (kBereich === 'ernaehrung') { const n = alle().filter(k => ernaehrung(k).includes(z.id)).length; geloeschtMelden(`${z.name} gelöscht` + (n ? ` und von ${kartenZahl(n)} entfernt` : ''), loescheErnaehrung(z.id)); }
+    else if (kBereich === 'rubriken') { if (alleRubriken().length < 2) return kFehler('Eine Rubrik muss bleiben, jedes Set braucht eine.'); const n = setsIn(z.id), zurueck = loescheRubrik(z.id); geloeschtMelden(`${z.name} gelöscht` + (n ? `, ${setZahl(n)} jetzt in ${alleRubriken()[0].name}` : ''), zurueck); }
     else if (kBereich === 'symbole') geloeschtMelden(`${z.name} gelöscht`, loescheSymbol(z.id));
     else { const n = kartenMit(z); geloeschtMelden(`${z.p} gelöscht` + (n ? `, bleibt auf ${kartenZahl(n)} stehen` : ''), loescheZutat(z.id)); }
   }
@@ -727,11 +754,12 @@ addEventListener('hashchange', zeigeAnsicht);
 
 /* ---------- Sicherung ---------- */
 function sichern() {
-  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ kochkarten: 1, karten: geaendert, geloescht, sets, zutaten: { geaendert: zGeaendert, geloescht: zGeloescht }, einheiten: { geaendert: eGeaendert, geloescht: eGeloescht }, symbole: { geaendert: sGeaendert, geloescht: sGeloescht }, ernaehrung: { geaendert: rGeaendert, geloescht: rGeloescht } }, null, 1)], { type: 'application/json' }));
+  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ kochkarten: 1, karten: geaendert, geloescht, sets, zutaten: { geaendert: zGeaendert, geloescht: zGeloescht }, einheiten: { geaendert: eGeaendert, geloescht: eGeloescht }, symbole: { geaendert: sGeaendert, geloescht: sGeloescht }, ernaehrung: { geaendert: rGeaendert, geloescht: rGeloescht }, rubriken: { geaendert: tGeaendert, geloescht: tGeloescht } }, null, 1)], { type: 'application/json' }));
   a.href = u; a.download = 'rezepte.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
 function ladeStamm(j) { // Einheiten und Symbole zuerst, die Karten und Zutaten beziehen sich darauf
-  const [en] = leseEinheiten(j.einheiten), [sn] = leseSymbole(j.symbole), [rn] = leseErnaehrung(j.ernaehrung);
+  const [en] = leseEinheiten(j.einheiten), [sn] = leseSymbole(j.symbole), [rn] = leseErnaehrung(j.ernaehrung), [tn] = leseRubriken(j.rubriken);
+  for (const z of tn) if (!alleRubriken().some(x => x.id !== z.id && gleich(x.name, z.name))) uebernimmRubrik(z);
   for (const z of rn) if (!alleErnaehrungen().some(x => x.id !== z.id && gleich(x.name, z.name))) uebernimmErnaehrung(z);
   for (const z of en) if (!alleEinheiten().some(x => x.id !== z.id && [x.s, x.p].some(n => gleich(n, z.s) || gleich(n, z.p)))) uebernimmEinheit(z.id, [z.s, z.p]);
   for (const z of sn) if (!alleSymbole().some(x => x.id !== z.id && gleich(x.name, z.name))) uebernimmSymbol(z);

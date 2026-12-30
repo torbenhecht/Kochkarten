@@ -60,18 +60,44 @@ for (const was in REIHEN) if (rasterVon[was]) new ResizeObserver(() => zeigeReih
 
 /* ---------- Sammlung ---------- */
 let art = '', faecherStand = '';
+let rubrik = null; // gewählter Tab bei den Sets, null: noch nichts gewählt
+const offeneRubrik = () => Object.hasOwn(RUBRIKEN, rubrik) ? rubrik : standardRubrik();
 let vorrat = []; // Zutaten, die man da hat, über die Suche gewählt
 const filterText = () => [art, $('#suche').value.trim().toLowerCase(), $('#ern').value, nurGemerkt, ...vorrat].join('|');
-/* Nach der Zurück-Taste sind Kartenart und Zutaten noch gewählt */
+/* Nach der Zurück-Taste sind Kartenart, Zutaten und Tab noch gewählt */
 if ($('#sammlung') && history.state?.filter) {
   const f = history.state.filter; if (Object.hasOwn(ARTEN, f.art)) art = f.art;
   if (Array.isArray(f.vorrat)) vorrat = f.vorrat.filter(n => typeof n === 'string');
+  if (typeof f.rubrik === 'string') rubrik = f.rubrik;
 }
 let filterStand = $('#sammlung') ? filterText() : '';
 function merkeFilter() { // im Verlauf, nicht dauerhaft
-  if (!$('#sammlung').offsetWidth || JSON.stringify(history.state?.filter || { art: '', vorrat: [] }) === JSON.stringify({ art, vorrat })) return;
-  try { history.replaceState({ ...history.state, filter: { art, vorrat } }, ''); } catch { }
+  const f = { art, vorrat, rubrik };
+  if (!$('#sammlung').offsetWidth || JSON.stringify(history.state?.filter || { art: '', vorrat: [], rubrik: null }) === JSON.stringify(f)) return;
+  try { history.replaceState({ ...history.state, filter: f }, ''); } catch { }
 }
+
+/* ---------- Sets auf der Startseite ---------- */
+function maleSets() {
+  if (!$('#schachteln')) return; const eigene = !!$('[data-setneu]'); // nur in der Bearbeitungsfassung
+  const tabs = rubrikTabs(offeneRubrik(), eigene), offen = tabs ? offeneRubrik() : '', l = sets.filter(s => !offen || setRubrik(s) === offen);
+  $('#rubriken').hidden = !tabs; $('#rubriken').innerHTML = tabs;
+  if (tabs) { $('#schachteln').setAttribute('role', 'tabpanel'); $('#schachteln').setAttribute('aria-labelledby', 'tab-' + offen); }
+  $('#schachteln').innerHTML = l.map(setKnopf).join('') || (offen
+    ? `<p class="sets-leer">In „${esc(RUBRIKEN[offen].name)}“ ist noch kein Set. Leere Rubriken sehen Besucher nicht.</p>`
+    : '<p class="sets-leer">Fasse Karten zu einem Set zusammen, zum Beispiel für eine Länderküche. Es liegt dann hier als Schachtel.</p>');
+  zeigeReihen('sets');
+}
+function waehleRubrik(r) {
+  rubrik = r; reihen.sets = REIHEN.sets; maleSets(); merkeFilter();
+  const tab = $('#rubriken [aria-selected=true]'); tab.focus({ preventScroll: true });
+  $('#rubriken').scrollTo({ left: tab.offsetLeft - ($('#rubriken').clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' }); // am Handy in die Mitte
+}
+$('#rubriken')?.addEventListener('keydown', e => { // Pfeiltasten wie bei Tabs üblich
+  const l = [...$('#rubriken').children], i = l.indexOf(document.activeElement), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: l.length - 1 }[e.key];
+  if (n === undefined || i < 0) return; e.preventDefault(); waehleRubrik(l[(n + l.length) % l.length].dataset.rubrik);
+});
+if ($('#rubriken') && !$('#rubriken').hidden) maleSets(); // öffentlich: im HTML stehen alle Sets, damit Suchmaschinen sie finden
 function maleSammlung() { // Beim Filtern darf die Seite nicht springen: Chips und Karten oben bleiben stehen, nur das Raster wird neu gebaut
   if (!$('#arten').children.length) $('#arten').innerHTML = artenChips(art);
   for (const b of $('#arten').children) b.setAttribute('aria-pressed', b.dataset.art === art);
@@ -273,6 +299,44 @@ function melde(text, aktion, tu) {
   uhr = setTimeout(() => { t.textContent = ''; }, aktion ? 9000 : 3500);
 }
 
+/* ---------- Als App auf den Home-Bildschirm ----------
+   Chrome, Edge und Samsung Internet melden mit „beforeinstallprompt“, dass sie die Seite direkt hinzufügen können. Dann öffnet der Knopf ihren Dialog.
+   Apple und Firefox bieten das nicht an, dort zeigt der Knopf die Schritte für das jeweilige Gerät. */
+const TEILEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#teilen"/></svg>';
+const geraet = (() => {
+  const u = navigator.userAgent, hat = r => r.test(u);
+  if (hat(/iPhone|iPod|iPad/) || hat(/Macintosh/) && navigator.maxTouchPoints > 1) return !hat(/Safari\//) || hat(/FBA[NV]|Instagram|GSA\//) ? 'ios-in-app' : hat(/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//) ? 'ios-andere' : 'ios'; // das iPad gibt sich als Mac aus
+  if (hat(/Android/)) return hat(/; wv\)|FBA[NV]|Instagram/) ? 'android-in-app' : hat(/SamsungBrowser/) ? 'samsung' : 'android';
+  return hat(/Firefox/) ? 'andere' : hat(/Chrome/) ? 'chrome' : hat(/Macintosh.*Safari/) ? 'mac' : 'andere';
+})();
+const HOME = { knopf: 'Zum Home-Bildschirm', titel: 'Auf den Home-Bildschirm', text: 'Dann öffnest du Kochkarten wie eine App. Das geht in wenigen Schritten:' };
+const START = { ...HOME, knopf: 'Zum Startbildschirm', titel: 'Auf den Startbildschirm' };
+const RECHNER = { ...HOME, knopf: 'Als App hinzufügen', titel: 'Als App hinzufügen', text: 'Dann öffnest du Kochkarten in einem eigenen Fenster:' };
+const SCHON = 'Fehlt der Eintrag, ist Kochkarten wahrscheinlich schon hinzugefügt.';
+const ANLEITUNG = {
+  ios: { ...HOME, schritte: [`Tippe in Safari auf <b>Teilen</b> ${TEILEN}. Fehlt es, tippe zuerst auf <b>•••</b>.`, 'Scrolle nach unten und wähle <b>Zum Home-Bildschirm</b>. Manchmal steht es unter „Mehr“.', 'Tippe auf <b>Hinzufügen</b>.'] },
+  'ios-andere': { ...HOME, schritte: [`Tippe bei der Adresse oder im Menü auf <b>Teilen</b> ${TEILEN}.`, 'Scrolle nach unten und wähle <b>Zum Home-Bildschirm</b>.', 'Tippe auf <b>Hinzufügen</b>.'], hinweis: 'Fehlt der Eintrag, öffne die Seite in Safari.' },
+  'ios-in-app': { ...HOME, text: 'In dieser App geht das nicht, in Safari schon:', schritte: ['Öffne das Menü und wähle <b>Im Browser öffnen</b> oder <b>In Safari öffnen</b>.', 'Tippe dort noch einmal auf <b>Zum Home-Bildschirm</b>.'] },
+  android: { ...START, schritte: ['Öffne das <b>Menü</b> des Browsers, meist drei Punkte <b>⋮</b>.', 'Wähle <b>Zum Startbildschirm hinzufügen</b> oder <b>App installieren</b>.', 'Bestätige mit <b>Hinzufügen</b> oder <b>Installieren</b>.'], hinweis: SCHON },
+  samsung: { ...START, schritte: ['Öffne unten rechts das <b>Menü</b> mit den drei Strichen <b>☰</b>.', 'Wähle <b>Seite hinzufügen zu</b> und dann <b>Startbildschirm</b>.', 'Tippe auf <b>Hinzufügen</b>.'], hinweis: SCHON },
+  'android-in-app': { ...START, text: 'In dieser App geht das nicht, im Browser schon:', schritte: ['Öffne das Menü und wähle <b>Im Browser öffnen</b> oder <b>In Chrome öffnen</b>.', 'Tippe dort noch einmal auf <b>Zum Startbildschirm</b>.'] },
+  mac: { ...RECHNER, schritte: ['Klicke oben in der Menüleiste auf <b>Ablage</b>.', 'Wähle <b>Zum Dock hinzufügen</b>.', 'Bestätige mit <b>Hinzufügen</b>.'] },
+  chrome: { ...RECHNER, schritte: ['Öffne oben rechts das <b>Menü</b> des Browsers.', 'Suche nach <b>Seite als App installieren</b>. In Chrome steht es unter „Streamen, speichern und teilen“, in Edge unter „Apps“.', 'Bestätige mit <b>Installieren</b>.'], hinweis: SCHON },
+  andere: { ...RECHNER, text: 'Dieser Browser kann das nicht überall. So geht es trotzdem:', schritte: ['Öffne die Seite in <b>Chrome</b>, <b>Edge</b> oder <b>Safari</b> und klicke dort noch einmal auf <b>Als App hinzufügen</b>.', 'Oder öffne sie auf dem <b>Handy</b> und leg sie dort auf den Home-Bildschirm.'] }
+}[geraet];
+let angebot = null; // das gemerkte „beforeinstallprompt“, gilt für einen Klick
+async function installiere() {
+  if (angebot) { const a = angebot; angebot = null; try { await a.prompt(); return; } catch { } } // sonst die Anleitung
+  $('#i-titel').textContent = ANLEITUNG.titel; $('#i-text').textContent = ANLEITUNG.text; $('#i-hinweis').textContent = ANLEITUNG.hinweis || ''; $('#i-hinweis').hidden = !ANLEITUNG.hinweis;
+  $('#i-schritte').innerHTML = ANLEITUNG.schritte.map(s => `<li><span>${s}</span></li>`).join(''); $('#installation').showModal();
+}
+if ($('#installieren')) {
+  $('#installieren').textContent = ANLEITUNG.knopf;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); angebot = e; });
+  addEventListener('appinstalled', () => { angebot = null; $('#installieren').hidden = true; melde('Kochkarten ist hinzugefügt'); });
+  $('#installation').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // neben das Fenster getippt
+}
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -282,8 +346,10 @@ document.addEventListener('click', e => {
   else if ('drucken' in d) drucke();
   else if ('merken' in d) merke(aktuell());
   else if ('teilen' in d) teile(ort());
+  else if ('installieren' in d) installiere();
   else if (b.id === 'nur-gemerkt') { nurGemerkt = !nurGemerkt; maleSammlung(); }
   else if (d.vorratweg) { vorrat = vorrat.filter(n => n !== d.vorratweg); maleSammlung(); ($('#vorrat .chip') || $('#suche')).focus({ preventScroll: true }); }
+  else if ('rubrik' in d) waehleRubrik(d.rubrik);
   else if ('art' in d) { art = d.art === art ? '' : d.art; maleSammlung(); } // noch einmal antippen: wieder alle
 });
 if ($('#sammlung')) for (const id of ['suche', 'ern']) $('#' + id).addEventListener('input', maleSammlung);

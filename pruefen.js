@@ -23,7 +23,7 @@ function pruefeSet(s) {
   const hex = (f, sonst) => /^#[0-9a-f]{6}$/i.test(f) ? f.toLowerCase() : sonst, bild = String(s.bild || '');
   return {
     id: typeof s.id === 'string' && /^set-[a-z0-9-]{1,40}$/.test(s.id) ? s.id : 'set-' + neueId(),
-    name: String(s.name).trim().slice(0, 40), text: String(s.text || '').trim().slice(0, 400), titel: !!s.titel,
+    name: String(s.name).trim().slice(0, 40), text: String(s.text || '').trim().slice(0, 400), titel: !!s.titel, rubrik: kennung(s.rubrik) ? s.rubrik : '',
     bild: /^(data:image\/(png|webp|jpeg);base64,|bilder\/[\w.-]+$)/.test(bild) ? bild : '', grund: hex(s.grund, SET_GRUND), schrift: hex(s.schrift, SET_SCHRIFT),
     karten: (Array.isArray(s.karten) ? s.karten : []).filter((id, i, l) => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id) && l.indexOf(id) === i)
   };
@@ -55,7 +55,7 @@ function neueId() { return 'e-' + Date.now().toString(36) + Math.random().toStri
 /* ---------- Einheiten und Symbole ----------
    Ausgangspunkt sind zutaten.js und karten.js. EINHEITEN und SYMBOLE enthalten immer den aktuellen Stand.
    Die Kennung bleibt beim Umbenennen gleich. */
-const E_START = { ...EINHEITEN }, S_START = { ...SYMBOLE }, R_START = { ...ERNAEHRUNG };
+const E_START = { ...EINHEITEN }, S_START = { ...SYMBOLE }, R_START = { ...ERNAEHRUNG }, T_START = { ...RUBRIKEN };
 let eGeaendert = [], eGeloescht = [], sGeaendert = [], sGeloescht = []; // eGeaendert: { id, s, p }, sGeaendert: { id, name, bild }
 const kennung = id => typeof id === 'string' && /^[a-zA-Z0-9äöüßÄÖÜ-]{1,40}$/.test(id);
 const alleEinheiten = () => Object.keys(EINHEITEN).map(id => id === 'Stück' ? { id, s: id, p: id, fest: true } : { id, s: EINHEITEN[id][0], p: EINHEITEN[id][1] });
@@ -78,6 +78,15 @@ function leseErnaehrung(j) {
   const l = Array.isArray(j?.geaendert) ? j.geaendert : [];
   return [l.filter(z => kennung(z?.id) && String(z.name || '').trim()).map(z => ({ id: z.id, name: String(z.name).trim().slice(0, 30), passt: (Array.isArray(z.passt) ? z.passt : []).filter(x => kennung(x) && x !== z.id) })),
     (Array.isArray(j?.geloescht) ? j.geloescht : []).filter(id => typeof id === 'string' && Object.hasOwn(R_START, id))];
+}
+/* Rubriken für Sets: tGeaendert enthält { id, name } */
+let tGeaendert = [], tGeloescht = [];
+const alleRubriken = () => Object.entries(RUBRIKEN).map(([id, r]) => ({ id, name: r.name }));
+const baueRubriken = () => setze(RUBRIKEN, T_START, Object.fromEntries(tGeaendert.map(z => [z.id, { name: z.name }])), tGeloescht);
+function leseRubriken(j) {
+  const l = Array.isArray(j?.geaendert) ? j.geaendert : [];
+  return [l.filter(z => kennung(z?.id) && String(z.name || '').trim()).map(z => ({ id: z.id, name: String(z.name).trim().slice(0, 20) })),
+    (Array.isArray(j?.geloescht) ? j.geloescht : []).filter(id => typeof id === 'string' && Object.hasOwn(T_START, id))];
 }
 function leseEinheiten(j) {
   const l = Array.isArray(j?.geaendert) ? j.geaendert : [], text = t => String(t || '').trim().slice(0, 20);

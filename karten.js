@@ -27,6 +27,14 @@ const ERNAEHRUNG = {
   kinder: { name: 'Für Kinder' }
 };
 
+/* Rubriken für Sets. Auf der Startseite werden daraus Tabs, in dieser Reihenfolge. Offen ist zuerst die erste, in der ein Set ist. */
+const RUBRIKEN = {
+  alltag: { name: 'Alltag' },
+  laender: { name: 'Länder' },
+  anlaesse: { name: 'Anlässe' },
+  saisonal: { name: 'Saisonal' }
+};
+
 /* Zutatengruppen wie im Supermarkt, in der Reihenfolge, in der sie auf der Karte stehen.
    Die auswählbaren Zutaten dazu stehen in zutaten.js. */
 const GRUPPEN = {

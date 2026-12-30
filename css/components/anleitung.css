@@ -1,0 +1,61 @@
+/* Anleitung in nummerierten Schritten, z. B. für den Home-Bildschirm */
+
+.anleitung {
+  .i-kopf {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+
+  img {
+    flex: none;
+    border-radius: var(--radius-m);
+  }
+
+  ol {
+    display: grid;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: schritt;
+  }
+
+  li {
+    counter-increment: schritt;
+    display: grid;
+    grid-template-columns: var(--sp-4) minmax(0, 1fr);
+    gap: var(--sp-2);
+    align-items: start;
+
+    &::before {
+      content: counter(schritt);
+      display: grid;
+      place-items: center;
+      height: var(--sp-4);
+      border-radius: var(--radius-rund);
+      background: var(--gelb);
+      font-weight: 600;
+    }
+
+    span {
+      padding-top: 3px;
+    }
+
+    svg {
+      width: 1.2em;
+      vertical-align: -0.2em;
+    }
+  }
+
+  b {
+    font-weight: 600;
+  }
+}
+
+/* In der App selbst braucht es den Knopf nicht mehr */
+@media (display-mode: standalone) {
+  #installieren {
+    display: none;
+  }
+}

@@ -1,0 +1,39 @@
+/* Tabs, z. B. die Rubriken der Sets. Auf dem Handy eine Zeile zum Wischen, bis an den Bildschirmrand. */
+
+.tabs {
+  display: flex;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--rand);
+
+  button {
+    flex: none;
+    min-height: var(--hoehe);
+    padding: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--rand);
+    }
+
+    &[aria-selected="true"] {
+      border-color: var(--on);
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    margin-inline: calc(-1 * var(--seitenrand));
+    padding-inline: var(--seitenrand);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

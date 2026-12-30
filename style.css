@@ -10,6 +10,7 @@
 @import url("css/components/icon-button.css");
 @import url("css/components/link.css");
 @import url("css/components/chip.css");
+@import url("css/components/tabs.css");
 @import url("css/components/filter.css");
 @import url("css/components/switch.css");
 @import url("css/components/stepper.css");
@@ -19,6 +20,7 @@
 @import url("css/components/meldung.css");
 @import url("css/components/leerzustand.css");
 @import url("css/components/dialog.css");
+@import url("css/components/anleitung.css");
 @import url("css/components/rezeptkarte.css");
 @import url("css/components/schachtel.css");
 @import url("css/components/timeline.css");

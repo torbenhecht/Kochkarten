@@ -65,7 +65,7 @@
     <div class="hero-text">
       <h1>Rezepte, die ineinandergreifen</h1>
       <p>Jede Karte ist ein Baustein. In der Lasagne steckt die Béchamel, und die passt auch zu anderen Gerichten.<!-- nur bearbeiten --> Leg neue Karten an und verknüpfe sie.<!-- /nur bearbeiten --></p>
-      <p class="reihe"><a class="btn dunkel" href="#sammlung">Karten ansehen</a><a class="btn hell" href="website/kochkarten-kueche.pdf" download>QR-Karte für die Küche</a></p>
+      <p class="reihe"><button class="btn dunkel" type="button" id="installieren" data-installieren>Zum Home-Bildschirm</button><a class="btn hell" href="website/kochkarten-kueche.pdf" download>QR-Karte für die Küche</a></p>
     </div>
     <div class="faecher" id="faecher"></div>
   </div>
@@ -77,6 +77,7 @@
 <!-- sets -->
 <section class="band sets" id="sets">
   <div class="bereich-kopf"><h2>Sets</h2><!-- nur bearbeiten --><button class="btn hell" type="button" data-setneu>Set anlegen</button><!-- /nur bearbeiten --></div>
+  <div class="tabs" id="rubriken" role="tablist" aria-label="Sets nach Rubrik" hidden></div>
   <div class="raster" id="schachteln"></div>
   <div class="mehr" id="mehr-sets" hidden><button class="btn hell" type="button" data-mehr="sets">Mehr Sets anzeigen</button></div>
 </section>
@@ -175,6 +176,7 @@
         <label for="se-name">Name<input id="se-name" maxlength="40" autocomplete="off"></label>
         <p class="fehler" id="se-fehler" role="alert"></p>
         <label for="se-text">Beschreibung<textarea id="se-text" rows="3" maxlength="400" placeholder="Worum geht es in diesem Set?"></textarea></label>
+        <label for="se-rubrik">Rubrik<select id="se-rubrik"></select></label>
         <div class="paar">
           <label for="se-grund">Hintergrund<input id="se-grund" type="color"></label>
           <label for="se-schrift">Schrift<input id="se-schrift" type="color"></label>
@@ -255,6 +257,16 @@
   </div>
   <div class="ed-fuss"><p class="klein"><span id="e-anzahl"></span> <span id="e-meldung" role="status"></span></p><button class="btn hell" type="button" id="e-kopieren">Kopieren</button><button class="btn dunkel" type="button" id="e-senden">An Erinnerungen senden</button></div>
 </dialog>
+<!-- start -->
+<!-- Anleitung für den Home-Bildschirm, die Schritte für das jeweilige Gerät kommen aus seite.js -->
+<dialog class="frage anleitung" id="installation" aria-labelledby="i-titel" aria-describedby="i-text">
+  <div class="i-kopf"><img src="bilder/app-symbol-180.png" alt="" width="64" height="64"><h2 id="i-titel"></h2></div>
+  <p id="i-text"></p>
+  <ol id="i-schritte"></ol>
+  <p class="klein" id="i-hinweis"></p>
+  <div class="reihe"><button class="btn dunkel" type="button" data-zu autofocus>Verstanden</button></div>
+</dialog>
+<!-- /start -->
 <div id="toast" role="status"></div>
 <!-- nur bearbeiten -->
 <noscript><p class="band">Für die Karten muss JavaScript eingeschaltet sein.</p></noscript>

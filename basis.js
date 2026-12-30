@@ -24,12 +24,21 @@ const nachName = n => alle().find(k => gleich(k.name, n));
 const verweise = k => [...k.steps.matchAll(/\[([^\]\n]+)\]/g)].map(m => nachName(m[1])).filter((v, i, l) => v && l.indexOf(v) === i);
 
 /* ---------- Sets ----------
-   Ein Set ist eine Schachtel mit mehreren Karten: { id, name, text, bild, titel, grund, schrift, karten }
+   Ein Set ist eine Schachtel mit mehreren Karten: { id, name, text, rubrik, bild, titel, grund, schrift, karten }
    grund und schrift sind seine Farben, karten die Kennungen der enthaltenen Rezepte, titel: Name steht auch auf dem Cover. */
 let sets = typeof SETS === 'undefined' ? [] : SETS;
 const findeSet = id => sets.find(s => s.id === id);
 const setKarten = s => s.karten.map(finde).filter(Boolean); // gelöschte Karten fallen weg
 const setFarbe = s => `data-farbe="set" style="--set-grund:${esc(s.grund)};--set-schrift:${esc(s.schrift)}"`; // Farbwelt eines Sets, siehe css/components/schachtel.css
+const setRubrik = s => Object.hasOwn(RUBRIKEN, s.rubrik) ? s.rubrik : Object.keys(RUBRIKEN)[0] || ''; // jedes Set hat eine Rubrik, notfalls die erste
+const standardRubrik = () => Object.keys(RUBRIKEN).find(r => sets.some(s => setRubrik(s) === r)) || '';
+/* Tabs über den Schachteln. Besucher sehen nur Rubriken, in denen etwas ist, und gar keine Tabs, solange alles in derselben liegt. */
+function rubrikTabs(aktiv = standardRubrik(), auchLeere = false) {
+  const benutzt = new Set(sets.map(setRubrik)), l = Object.keys(RUBRIKEN).filter(r => auchLeere || benutzt.has(r));
+  if (!sets.length || !auchLeere && benutzt.size < 2) return '';
+  return l.map(r => `<button type="button" role="tab" id="tab-${esc(r)}" data-rubrik="${esc(r)}" aria-selected="${r === aktiv}" aria-controls="schachteln"${r === aktiv ? '' : ' tabindex="-1"'}>${esc(RUBRIKEN[r].name)}</button>`).join('');
+}
+const setZahl = n => n === 1 ? '1 Set' : `${n} Sets`;
 const kartenZahl = n => n === 1 ? '1 Karte' : `${n} Karten`;
 
 /* ---------- Ernährungsweise, Symbole und Tags ---------- */
