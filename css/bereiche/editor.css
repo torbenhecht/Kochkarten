@@ -1,10 +1,30 @@
-/* Karte anlegen und bearbeiten */
+/* Karten und Sets anlegen und bearbeiten: eigene Seite mit Schritten, Vorschau und fester Leiste unten */
+
+.wizard {
+  --fuss-grund: var(--surface);
+
+  form {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--hoehe-kopf)); /* Fenster ohne Kopfzeile */
+  }
+
+  /* bleibt beim Scrollen am unteren Rand */
+  .ed-fuss {
+    margin-top: auto;
+    padding-inline: var(--seitenrand);
+  }
+}
+
+.w-in {
+  width: 100%;
+  padding-block: var(--sp-3) var(--sp-5);
+}
 
 .ed-in {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: var(--sp-4);
-  padding: var(--sp-05) var(--rand-editor) var(--sp-3);
+  gap: var(--sp-3) var(--sp-6);
 
   @media (max-width: 700px) {
     grid-template-columns: minmax(0, 1fr);
@@ -25,13 +45,13 @@
 /* bleibt beim Scrollen stehen und passt immer ganz ins Fenster */
 .vorschau {
   position: sticky;
-  top: calc(var(--sp-10) + var(--sp-1));
+  top: calc(var(--hoehe-kopf) + var(--sp-3));
   align-self: start;
   justify-self: center;
   width: 100%;
 
   .karte {
-    width: min(100%, (100dvh - 200px) / 1.512);
+    width: min(100%, 380px, (100dvh - 260px) / 1.512); /* passt zwischen Kopfzeile und Leiste */
     margin: 0 auto;
   }
 
@@ -48,7 +68,7 @@
 
 /* Vorschau von Zutaten oder Schritten, aussehen wie auf der Rezeptseite */
 .vorschau .v-feld {
-  max-height: calc(100dvh - 200px);
+  max-height: calc(100dvh - 220px);
   padding: var(--sp-3);
   overflow: auto;
   border-radius: var(--radius-m);

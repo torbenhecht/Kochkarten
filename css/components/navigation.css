@@ -79,7 +79,8 @@
       line-height: 1;
     }
 
-    .mini {
+    .mini,
+    .mini > span {
       display: flex;
       flex: none;
     }
@@ -146,12 +147,12 @@
     }
   }
 
-  /* auf dem Handy eine Zeile. Steht dort „Karte anlegen“, ist für „Karten“ kein Platz. */
+  /* auf dem Handy eine Zeile */
   @media (max-width: 700px) {
     gap: var(--sp-1);
 
-    &:has(#nav-neu) #nav-karten {
-      display: none;
+    #nav-sets {
+      margin-right: var(--sp-1);
     }
 
     .btn {
@@ -177,16 +178,5 @@
     flex: none;
     width: 30px;
     height: 30px;
-  }
-
-  /* schmale Handys: nur das Zeichen, sonst wird es neben dem Knopf zu eng */
-  @media (max-width: 389px) {
-    :has(> #nav-neu:not([hidden])) > & span {
-      position: absolute;
-      overflow: hidden;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
-    }
   }
 }

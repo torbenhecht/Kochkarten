@@ -35,30 +35,28 @@ function loesche(id) { // gibt eine Funktion zurück, die das Löschen rückgän
 maleVerwaltung = () => {
   $('#status').textContent = speicherOk ? 'Neue und geänderte Karten liegen nur in diesem Browser. Mit der Datei rezepte.json bringst du sie auf die Website und auf andere Geräte.'
     : 'Dieser Browser kann gerade nichts speichern. Speichere deine Rezepte als Datei, bevor du die Seite schließt.';
-  $('#sichern').hidden = !geaendert.length && !geloescht.length && ![zGeaendert, zGeloescht, eGeaendert, eGeloescht, sGeaendert, sGeloescht, rGeaendert, rGeloescht].some(l => l.length);
+  $('#sichern').hidden = !sets.length && !geaendert.length && !geloescht.length && ![zGeaendert, zGeloescht, eGeaendert, eGeloescht, sGeaendert, sGeloescht, rGeaendert, rGeloescht].some(l => l.length);
 };
 
 /* ---------- Editor ---------- */
 let liste = [], gewaehlt = null; // Zutaten im Editor und die im Fenster gewählte
-let entwurf = null, original = '', seite = 1; // seite: 1 = Basisdaten, 2 = Zutaten, 3 = Schritte
+let entwurf = null, seite = 1; // seite: 1 = Basisdaten, 2 = Zutaten, 3 = Schritte
 const FELDER = { 'f-name': 'name', 'f-sub': 'sub', 'f-t': 't', 'f-x': 'x', 'f-p': 'p', 'f-sym': 'sym' };
 const leereKarte = cat => ({ name: '', sub: '', cat: cat || 'haupt', t: '', x: '', p: '', sym: '', ern: [], ing: {}, steps: '', info: '', bild: '', breite: 0 });
-function bearbeite(k, titel, start) {
-  entwurf = { ...structuredClone(k), ern: ernaehrung(k), info: k.info || '' }; original = start ?? JSON.stringify(entwurf);
-  $('#ed-titel').textContent = titel || 'Karte anlegen'; $('#f-fehler').textContent = '';
+const karteFrisch = k => ({ ...structuredClone(k), ern: ernaehrung(k), info: k.info || '' });
+function oeffneKarte(e) { // füllt die Felder
+  entwurf = e; $('#f-fehler').textContent = '';
   for (const [id, f] of Object.entries(FELDER)) $('#' + id).value = entwurf[f] || '';
   liste = leseListe(entwurf.ing); maleListe();
   schritte = [...zeilen(entwurf.steps), ...zeilen(entwurf.info).map(z => INFO + z)]; sRest = ''; maleSchritte();
-  if (!$('#editor').open) $('#editor').showModal();
-  zeigeSeite(1);
 }
 function zeigeSeite(n) {
   seite = n;
-  for (const s of [1, 2, 3]) { $('#schritt-' + s).hidden = s !== n; $('#seite-' + s).setAttribute('aria-pressed', s === n); }
+  for (const s of [1, 2, 3]) $('#schritt-' + s).hidden = s !== n;
   $('#f-abbruch').hidden = n > 1; $('#f-zurueck').hidden = n === 1;
   $('#f-direkt').hidden = n === 3 || !entwurf.id; // bestehende Karten lassen sich in jedem Schritt speichern
   $('#f-weiter').textContent = ['Weiter zu den Zutaten', 'Weiter zu den Schritten', 'Karte speichern'][n - 1];
-  maleEntwurf(); $('#editor').scrollTop = 0; $(['#f-name', '#f-zutat', '#f-schritt'][n - 1]).focus({ preventScroll: true });
+  maleEntwurf();
 }
 function vorschauFeld(k) { // Schritt 2 zeigt nur die Zutaten, Schritt 3 nur die Zubereitung
   const { zutaten, zutatenTitel, schritte } = kartenTeile(k);
@@ -71,30 +69,26 @@ function maleEntwurf() {
   $('#vorschau').innerHTML = seite === 1 ? `<div class="karte">${vorne(k)}</div>` : vorschauFeld(k);
   for (const a of $('#vorschau').querySelectorAll('a')) a.removeAttribute('href'); // in der Vorschau nicht klickbar
   $('#f-bildweg').hidden = !k.bild; $('#f-bildwahl').textContent = k.bild ? 'Anderes Bild wählen' : 'Bild wählen';
+  merkeEntwurf();
 }
 function pruefeName() {
   const name = entwurf.name.trim();
   const fehler = !name ? 'Gib der Karte einen Namen.' : /[\[\]]/.test(name) ? 'Eckige Klammern sind im Namen nicht möglich.' : alle().some(k => k.id !== entwurf.id && gleich(k.name, name)) ? 'Diesen Namen gibt es schon. Wähle einen anderen, damit Verweise eindeutig bleiben.' : '';
-  $('#f-fehler').textContent = fehler; if (fehler) { if (seite !== 1) zeigeSeite(1); $('#f-name').focus(); }
+  $('#f-fehler').textContent = fehler; if (fehler) { if (seite !== 1) geheZu(1); $('#f-name').focus(); }
   return !fehler;
 }
 function sichereEntwurf() {
   if (!pruefeName()) return;
   const k = pruefe(entwurf), vorher = finde(k.id)?.name, alt = [geaendert.slice(), geloescht.slice()];
-  uebernimm(k);
+  vergissEntwurf(); uebernimm(k); // der Entwurf macht erst Platz im Speicher
   if (vorher && vorher !== k.name) for (const a of alle()) { // Verweise in anderen Karten mit umbenennen
     const steps = a.steps.replace(/\[([^\]\n]+)\]/g, (g, n) => gleich(n, vorher) ? `[${k.name}]` : g);
     if (steps !== a.steps) uebernimm({ ...a, steps });
   }
-  if (!speichere() && k.bild) { [geaendert, geloescht] = alt; speichere(); zeigeSeite(1); $('#f-fehler').textContent = 'Der Speicher im Browser ist voll. Entferne das Bild oder lösche eine andere Karte mit Bild.'; $('#f-fehler').scrollIntoView({ block: 'center' }); return; }
-  entwurf = null; $('#editor').close(); art = ''; $('#suche').value = ''; $('#ern').value = ''; nurGemerkt = false;
-  maleSammlung(); if (location.hash === link(k)) zeigeAnsicht(); else location.hash = link(k);
-  melde('Karte gespeichert');
+  if (!speichere() && k.bild) { [geaendert, geloescht] = alt; speichere(); schreibeEntwurf(); geheZu(1); $('#f-fehler').textContent = 'Der Speicher im Browser ist voll. Entferne das Bild oder lösche eine andere Karte mit Bild.'; $('#f-fehler').scrollIntoView({ block: 'center' }); return; }
+  art = ''; $('#suche').value = ''; $('#ern').value = ''; nurGemerkt = false;
+  maleSammlung(); beende(link(k)); melde('Karte gespeichert');
 }
-$('#editor').addEventListener('close', () => {
-  if (!entwurf) return; const e = entwurf, s = original, t = $('#ed-titel').textContent; entwurf = null;
-  if (JSON.stringify(e) !== s) melde('Änderungen verworfen', 'Zurückholen', () => bearbeite(e, t, s));
-});
 /* Eigene Bilder: höchstens 824 Pixel breit und als WebP gespeichert, damit viele Karten in den Speicher passen */
 const BILD_MAX = 824, BILD_ZEICHEN = 200000; // 200.000 Zeichen sind etwa 150 KB
 let webpLader;
@@ -115,20 +109,97 @@ async function alsWebp(c) {
   }
   return url;
 }
-async function nimmBild(datei) {
-  if (!datei) return;
-  const url = URL.createObjectURL(datei), karte = entwurf;
+async function leseBild(datei, max = BILD_MAX) { // verkleinert das Bild und gibt es als WebP zurück
+  const url = URL.createObjectURL(datei);
   try {
     const b = new Image(); b.src = url; await b.decode();
-    const f = Math.min(1, BILD_MAX / Math.max(b.naturalWidth, b.naturalHeight)), c = document.createElement('canvas');
+    const f = Math.min(1, max / Math.max(b.naturalWidth, b.naturalHeight)), c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(b.naturalWidth * f)); c.height = Math.max(1, Math.round(b.naturalHeight * f));
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height);
-    const bild = await alsWebp(c).catch(() => c.toDataURL('image/png')); // zur Not ohne WebP
+    return await alsWebp(c).catch(() => c.toDataURL('image/png')); // zur Not ohne WebP
+  } finally { URL.revokeObjectURL(url); }
+}
+const KEIN_BILD = 'Dieses Bild lässt sich nicht öffnen. Nimm eine PNG-, JPG- oder WebP-Datei.';
+async function nimmBild(datei) {
+  if (!datei) return; const karte = entwurf;
+  try {
+    const bild = await leseBild(datei);
     if (!entwurf || entwurf !== karte) return; // Editor inzwischen geschlossen
     entwurf.bild = bild; entwurf.breite = 0; /* 0: das Bild ist genau der Rahmen um den Kreis */ entwurf.dreh = 0; $('#f-fehler').textContent = ''; maleEntwurf();
-  } catch { $('#f-fehler').textContent = 'Dieses Bild lässt sich nicht öffnen. Nimm eine PNG-, JPG- oder WebP-Datei.'; $('#f-fehler').scrollIntoView({ block: 'center' }); }
-  finally { URL.revokeObjectURL(url); }
+  } catch { $('#f-fehler').textContent = KEIN_BILD; $('#f-fehler').scrollIntoView({ block: 'center' }); }
 }
+
+/* ---------- Sets anlegen und bearbeiten ---------- */
+const SETSPEICHER = 'kochkarten.sets.v1', COVER_MAX = 900;
+function ladeSets() { try { sets = JSON.parse(localStorage.getItem(SETSPEICHER) || '[]').map(pruefeSet).filter(Boolean); } catch { sets = []; } }
+function speichereSets() { try { localStorage.setItem(SETSPEICHER, JSON.stringify(sets)); return true; } catch { return false; } }
+let setEntwurf = null, setSchritt = 1; // setSchritt: 1 = Basisdaten, 2 = Karten
+const leeresSet = () => ({ name: '', text: '', bild: '', titel: false, grund: SET_GRUND, schrift: SET_SCHRIFT, karten: [] });
+function oeffneSet(e) {
+  setEntwurf = e; $('#se-fehler').textContent = '';
+  for (const f of ['name', 'text', 'grund', 'schrift']) $('#se-' + f).value = setEntwurf[f];
+  $('#se-aufdruck').checked = setEntwurf.titel; $('#se-suche').value = '';
+}
+function zeigeSetSchritt(n) {
+  setSchritt = n;
+  for (const s of [1, 2]) $('#se-schritt-' + s).hidden = s !== n;
+  $('#se-abbruch').hidden = n > 1; $('#se-zurueck').hidden = n === 1;
+  $('#se-direkt').hidden = n > 1 || !setEntwurf.id; // bestehende Sets lassen sich in jedem Schritt speichern
+  $('#se-weiter').textContent = n === 1 ? 'Weiter zu den Karten' : 'Set speichern';
+  maleSetEntwurf();
+}
+function kontrast(a, b) { // nach WCAG, ab 4,5 ist Text gut lesbar
+  const hell = f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16) / 255).map(w => w <= .04045 ? w / 12.92 : ((w + .055) / 1.055) ** 2.4).reduce((s, w, i) => s + w * [.2126, .7152, .0722][i], 0);
+  const [x, y] = [hell(a), hell(b)].sort((m, n) => n - m); return (x + .05) / (y + .05);
+}
+function maleSetEntwurf() {
+  const s = setEntwurf, q = $('#se-suche').value.trim().toLowerCase(), l = alle().filter(k => !q || ganzerName(k).toLowerCase().includes(q)), n = setKarten(s).length;
+  $('#se-vorschau').innerHTML = `<div class="karte">${schachtel(s)}</div>`;
+  $('#se-karten').innerHTML = l.length ? l.map(k => `<button type="button" class="chip" id="sek-${esc(k.id)}" data-sekarte="${esc(k.id)}" ${farbe(k.cat)} aria-pressed="${s.karten.includes(k.id)}">${zeichen([k])}${esc(k.name)}</button>`).join('') : '<p>Keine passende Karte.</p>';
+  $('#se-anzahl').textContent = n ? `(${n})` : '';
+  $('#se-bildweg').hidden = $('#se-aufdruckfeld').hidden = !s.bild; $('#se-bildwahl').textContent = s.bild ? 'Anderes Bild wählen' : 'Bild wählen';
+  $('#se-kontrast').textContent = kontrast(s.grund, s.schrift) < 4.5 ? 'Diese Farben sind sich zu ähnlich, der Text ist schwer zu lesen.' : '';
+  merkeEntwurf();
+}
+function pruefeSetName() {
+  const name = setEntwurf.name.trim(), fehler = !name ? 'Gib dem Set einen Namen.' : sets.some(s => s.id !== setEntwurf.id && gleich(s.name, name)) ? 'Ein Set mit diesem Namen gibt es schon.' : '';
+  $('#se-fehler').textContent = fehler; if (fehler) { if (setSchritt !== 1) geheZu(1); $('#se-name').focus(); }
+  return !fehler;
+}
+function sichereSet() {
+  if (!pruefeSetName()) return;
+  const s = pruefeSet(setEntwurf), alt = sets, i = sets.findIndex(x => x.id === s.id);
+  sets = i < 0 ? [...sets, s] : sets.with(i, s);
+  vergissEntwurf();
+  if (!speichereSets()) { sets = alt; schreibeEntwurf(); geheZu(1); $('#se-fehler').textContent = 'Der Speicher im Browser ist voll. Entferne das Cover oder lösche eine Karte mit Bild.'; $('#se-fehler').scrollIntoView({ block: 'center' }); return; }
+  maleSets(); maleVerwaltung(); beende(link(s)); melde('Set gespeichert');
+}
+function loescheSet(id) {
+  const alt = sets, s = findeSet(id); sets = sets.filter(x => x.id !== id); speichereSets(); location.hash = '#sets'; maleSets(); maleVerwaltung();
+  melde(`${s.name} gelöscht`, 'Rückgängig', () => { sets = alt; speichereSets(); maleSets(); maleVerwaltung(); });
+}
+function maleSets() { $('#schachteln').innerHTML = sets.map(setKnopf).join('') || '<p class="sets-leer">Fasse Karten zu einem Set zusammen, zum Beispiel für eine Länderküche. Es liegt dann hier als Schachtel.</p>'; }
+$('#seform').addEventListener('submit', e => { e.preventDefault(); if (setSchritt === 2) sichereSet(); else geheZu(2); });
+$('#se-suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); }); // sucht nur, speichert nicht
+$('#seform').addEventListener('input', e => {
+  const f = e.target.id.slice(3); if (!setEntwurf) return;
+  if (['name', 'text', 'grund', 'schrift'].includes(f)) setEntwurf[f] = e.target.value;
+  else if (f === 'aufdruck') setEntwurf.titel = e.target.checked;
+  else if (f !== 'suche') return;
+  $('#se-fehler').textContent = ''; maleSetEntwurf();
+});
+$('#seform').addEventListener('click', e => {
+  const b = e.target.closest('button'), id = b?.dataset.sekarte; if (!b) return;
+  if (id) { const s = setEntwurf; s.karten = s.karten.includes(id) ? s.karten.filter(x => x !== id) : [...s.karten, id]; maleSetEntwurf(); $('#sek-' + CSS.escape(id)).focus({ preventScroll: true }); }
+  else if (b.id === 'se-direkt') sichereSet();
+  else if (b.id === 'se-bildwahl') $('#se-bild').click();
+  else if (b.id === 'se-bildweg') { setEntwurf.bild = ''; maleSetEntwurf(); $('#se-bildwahl').focus(); }
+});
+$('#se-bild').addEventListener('change', async e => {
+  const datei = e.target.files[0], s = setEntwurf; e.target.value = ''; if (!datei) return;
+  try { const bild = await leseBild(datei, COVER_MAX); if (!setEntwurf || setEntwurf !== s) return; s.bild = bild; $('#se-fehler').textContent = ''; maleSetEntwurf(); }
+  catch { $('#se-fehler').textContent = KEIN_BILD; $('#se-fehler').scrollIntoView({ block: 'center' }); }
+});
 
 /* ---------- Einheiten und Symbole ----------
    Ausgangspunkt sind zutaten.js und die Liste SYMBOLE. Änderungen aus den Einstellungen merkt sich der Browser.
@@ -363,26 +434,103 @@ const BEREICHE = {
   ernaehrung: { name: 'Ernährungsweisen', text: 'Damit kennzeichnest du Rezepte. Auf der Startseite kann man danach filtern.', neu: 'Neue Ernährungsweise', leer: ['Keine Ernährungsweise geöffnet', 'Wähle links eine aus, um sie zu ändern.'], eintraege: () => alleErnaehrungen(), liste: ernaehrungsZeilen, bearbeite: bearbeiteErnaehrung, speichere: speichereErnaehrung }
 };
 const adresse = (id, bereich = kBereich) => `#einstellungen/${bereich}` + (id ? '/' + encodeURIComponent(id) : '');
-let ansicht = 'start', davor = ''; // davor: Adresse, zu der das Kreuz in den Einstellungen zurückführt
+/* ---------- Anlegen und bearbeiten: eigene Seiten in mehreren Schritten ----------
+   Adresse: #bearbeiten/karte/<Kennung oder neu>/<Schritt>, für Sets genauso. So führt die Zurück-Taste zum vorigen Schritt.
+   Was noch nicht gespeichert ist, merkt sich der Browser als Entwurf, auch wenn man die Seite neu lädt oder verlässt. */
+const ABLAUF = {
+  karte: { seite: '#editor', stepper: '#f-stepper', wort: 'Karte', schritte: [['basisdaten', 'Basisdaten', '#f-name'], ['zutaten', 'Zutaten', '#f-zutat'], ['schritte', 'Schritte', '#f-schritt']],
+    finde, frisch: id => karteFrisch(finde(id) || leereKarte(art)), oeffne: oeffneKarte, zeige: zeigeSeite, stand: () => entwurf, leere: () => { entwurf = null; }, pruefeName, standard: '#sammlung' },
+  set: { seite: '#seteditor', stepper: '#se-stepper', wort: 'Set', schritte: [['basisdaten', 'Basisdaten', '#se-name'], ['karten', 'Karten', '#se-suche']],
+    finde: findeSet, frisch: id => structuredClone(findeSet(id) || leeresSet()), oeffne: oeffneSet, zeige: zeigeSetSchritt, stand: () => setEntwurf, leere: () => { setEntwurf = null; }, pruefeName: pruefeSetName, standard: '#sets' }
+};
+let ablauf = null, fokusFeld = ''; // ablauf: { was, id, schritt, original, verlauf }
+const ablaufAdresse = (n, was = ablauf.was, id = ablauf.id) => `#bearbeiten/${was}/${id}/${ABLAUF[was].schritte[n - 1][0]}`;
+function starteAblauf(was, id = 'neu', feld = '') { fokusFeld = feld; location.hash = ablaufAdresse(1, was, id); }
+function geheZu(n) { // Schritt 1 verlässt man nur mit gültigem Namen
+  if (n === ablauf.schritt || ablauf.schritt === 1 && !ABLAUF[ablauf.was].pruefeName()) return;
+  if (n < ablauf.schritt && history.state?.von === n) history.back(); else location.hash = ablaufAdresse(n);
+}
+function zeigeAblauf(was, id, name, vorherige) {
+  const a = ABLAUF[was]; let n = Math.max(1, a.schritte.findIndex(s => s[0] === name) + 1);
+  if (!ablauf) {
+    const frisch = a.frisch(id), gemerkterEntwurf = leseEntwuerfe()[`${was}:${id}`];
+    ablauf = { was, id, original: JSON.stringify(frisch), schritt: 0, verlauf: null }; a.oeffne(gemerkterEntwurf ? { ...frisch, ...gemerkterEntwurf } : frisch);
+    if (gemerkterEntwurf) melde('Dein Entwurf ist wieder da', 'Verwerfen', () => { if (ablauf?.was !== was || ablauf.id !== id) return; vergissEntwurf(); a.oeffne(a.frisch(id)); a.zeige(ablauf.schritt); });
+  }
+  if (n > 1 && id === 'neu' && !a.stand().name.trim()) return location.replace(ablaufAdresse(1));
+  /* Jeder Eintrag im Verlauf weiß, der wievielte Schritt er ist (nr) und ob davor noch eine Seite der Website kommt (davor) */
+  if (!history.state?.nr) history.replaceState({ nr: (ablauf.verlauf?.nr || 0) + 1, davor: ablauf.verlauf ? ablauf.verlauf.davor : !!vorherige, von: ablauf.schritt }, '');
+  ablauf.verlauf = history.state; ablauf.schritt = n;
+  const titel = `${a.wort} ${id === 'neu' ? 'anlegen' : 'bearbeiten'}`; $('#ein-text').textContent = titel; document.title = `${titel} – Kochkarten`;
+  $(a.stepper).innerHTML = a.schritte.map(([, text], i) => `<li${i + 1 < n ? ' class="fertig"' : ''}><button type="button" data-schritt="${i + 1}"${i + 1 === n ? ' aria-current="step"' : ''}><span class="nr">${i + 1 < n ? HAKEN : i + 1}</span>${text}</button></li>`).join('');
+  a.zeige(n); scrollTo({ top: 0, behavior: 'instant' });
+  $(fokusFeld ? '#' + fokusFeld : schmal.matches ? `${a.stepper} [aria-current]` : a.schritte[n - 1][2]).focus({ preventScroll: !fokusFeld }); fokusFeld = '';
+}
+const HAKEN = '<svg viewBox="0 0 24 24" role="img" aria-label="erledigt"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const istGeaendert = () => JSON.stringify(ABLAUF[ablauf.was].stand()) !== ablauf.original;
+/* Verlässt den Ablauf über den Verlauf, damit die Zurück-Taste danach nicht wieder in den Schritten landet */
+let danach = null; // { ziel, ersetzen }
+function beende(ziel) {
+  const a = ABLAUF[ablauf.was], { nr, davor } = ablauf.verlauf; a.leere(); ablauf = null;
+  if (davor) { danach = { ziel }; history.go(-nr); }
+  else if (nr > 1) { danach = { ziel: ziel || a.standard, ersetzen: true }; history.go(1 - nr); }
+  else location.replace(ziel || a.standard);
+}
+addEventListener('popstate', () => {
+  if (!danach) return; const { ziel, ersetzen } = danach; danach = null;
+  if (ersetzen) location.replace(ziel); else if (ziel && location.hash !== ziel) location.hash = ziel;
+});
+function brichAb() {
+  if (!istGeaendert()) return verwirf();
+  $('#v-text').textContent = ablauf.id === 'neu' ? `${ablauf.was === 'set' ? 'Das Set' : 'Die Karte'} wurde noch nicht gespeichert. Was du eingetragen hast, geht verloren.` : 'Deine Änderungen wurden noch nicht gespeichert und gehen verloren.';
+  $('#verwerfen').showModal();
+}
+function verwirf() { vergissEntwurf(); beende(ablauf.id === 'neu' ? '' : link(ABLAUF[ablauf.was].finde(ablauf.id))); }
+function verlasseAblauf() { // z. B. mit der Zurück-Taste: Entwurf bleibt liegen
+  schreibeEntwurf(); if (istGeaendert()) melde('Entwurf gemerkt. Beim nächsten Öffnen machst du dort weiter.');
+  ABLAUF[ablauf.was].leere(); ablauf = null;
+}
+const ENTWURFSPEICHER = 'kochkarten.entwuerfe.v1'; let entwurfUhr;
+function leseEntwuerfe() {
+  try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(ENTWURFSPEICHER)) || {}).filter(([k, e]) => { const [was, id] = k.split(':'); return Object.hasOwn(ABLAUF, was) && (id === 'neu' || ABLAUF[was].finde(id)) && typeof e?.name === 'string' && (was === 'set' || Object.hasOwn(ARTEN, e.cat)); })); } catch { return {}; }
+}
+function sichereEntwuerfe(l) { try { if (Object.keys(l).length) localStorage.setItem(ENTWURFSPEICHER, JSON.stringify(l)); else localStorage.removeItem(ENTWURFSPEICHER); } catch { } }
+function schreibeEntwurf() {
+  clearTimeout(entwurfUhr); if (!ablauf) return; const l = leseEntwuerfe(), k = `${ablauf.was}:${ablauf.id}`;
+  if (istGeaendert()) l[k] = ABLAUF[ablauf.was].stand(); else delete l[k];
+  sichereEntwuerfe(l);
+}
+function merkeEntwurf() { clearTimeout(entwurfUhr); entwurfUhr = setTimeout(schreibeEntwurf, 400); }
+function vergissEntwurf() { clearTimeout(entwurfUhr); const l = leseEntwuerfe(); delete l[`${ablauf.was}:${ablauf.id}`]; sichereEntwuerfe(l); }
+addEventListener('pagehide', schreibeEntwurf);
+
+let ansicht = '', davor = ''; // davor: Adresse, zu der das Kreuz in den Einstellungen zurückführt
 function zeigeAnsicht() {
-  const [seite, bereich, kennung] = location.hash.slice(1).split('/'), rezept = seite === 'rezept' && finde(bereich);
+  const [seite, bereich, kennung, stelle] = location.hash.slice(1).split('/'), rezept = seite === 'rezept' && finde(bereich), set = seite === 'set' && findeSet(bereich), offen = rezept || set,
+    schritt = seite === 'bearbeiten' && Object.hasOwn(ABLAUF, bereich) && (kennung === 'neu' || ABLAUF[bereich].finde(kennung)) ? stelle || ABLAUF[bereich].schritte[0][0] : '';
   const vorherige = ansicht, war = ansicht === 'einstellungen', ein = seite === 'einstellungen';
   for (const d of document.querySelectorAll('dialog[open]')) d.close(); // Zurück-Taste bei offenem Fenster
   if (vorherige === 'start') startRoll = scrollY;
-  ansicht = ein ? 'einstellungen' : rezept ? 'rezept' : 'start';
-  $('#seite-einstellungen').hidden = $('#ein-titel').hidden = !ein;
-  $('#rezept').hidden = !rezept;
-  for (const s of ['.hero', '#sammlung', '.fuss']) $(s).hidden = ansicht !== 'start';
-  $('#logo').hidden = ein; $('#nav-alle').hidden = $('#nav-aktionen').hidden = !rezept;
-  $('#nav-karten').hidden = $('#nav-neu').hidden = ansicht !== 'start'; $('#einstellen').hidden = !!rezept;
-  if (rezept) $('.kopf').dataset.farbe = rezept.cat; else { delete $('.kopf').dataset.farbe; if (!ein) setzeWeg([]); }
+  if (ablauf && !(schritt && ablauf.was === bereich && ablauf.id === kennung)) verlasseAblauf();
+  ansicht = ein ? 'einstellungen' : schritt ? 'bearbeiten' : rezept ? 'rezept' : set ? 'set' : 'start';
+  $('#seite-einstellungen').hidden = !ein; $('#ein-titel').hidden = !ein && !schritt; $('#w-zu').hidden = !schritt;
+  $('#rezept').hidden = !rezept; $('#set').hidden = !set;
+  for (const s of ['.hero', '#sets', '#sammlung']) $(s).hidden = ansicht !== 'start';
+  for (const w in ABLAUF) $(ABLAUF[w].seite).hidden = !schritt || w !== bereich;
+  $('#logo').hidden = ein || !!schritt; $('#nav-alle').hidden = $('#nav-aktionen').hidden = !offen; $('#merken').hidden = !rezept;
+  $('#nav-sets').hidden = $('#nav-karten').hidden = ansicht !== 'start'; $('#einstellen').hidden = !!offen || !!schritt;
+  if (offen) $('.kopf').dataset.farbe = set ? 'set' : rezept.cat; else { delete $('.kopf').dataset.farbe; if (!ein && !schritt) setzeWeg([]); }
+  for (const f of ['grund', 'schrift']) for (const wo of ['.kopf', '#set']) $(wo).style.setProperty('--set-' + f, set ? set[f] : '');
+  if (schritt) return zeigeAblauf(bereich, kennung, schritt, vorherige);
+  $('#ein-text').textContent = 'Einstellungen';
   const knopf = $('#einstellen'), text = ein ? 'Einstellungen schließen' : 'Einstellungen';
   knopf.classList.toggle('offen', ein); knopf.href = ein ? davor || '#' : '#einstellungen'; knopf.title = text; knopf.setAttribute('aria-label', text);
-  document.title = (ein ? 'Einstellungen – ' : rezept ? ganzerName(rezept) + ' – ' : '') + 'Kochkarten';
+  document.title = (ein ? 'Einstellungen – ' : offen ? ganzerName(offen) + ' – ' : '') + 'Kochkarten';
   if (!ein) {
     davor = location.hash; kOffen = null;
     if (rezept) return maleRezept(rezept);
-    if (vorherige !== 'start') { maleSammlung(); if (seite === 'sammlung' && !startRoll) $('#sammlung').scrollIntoView({ behavior: 'instant' }); else scrollTo({ top: startRoll, behavior: 'instant' }); }
+    if (set) return maleSet(set);
+    if (vorherige && vorherige !== 'start') { maleSammlung(); maleSets(); if (['sammlung', 'sets'].includes(seite) && !startRoll) $('#' + seite).scrollIntoView({ behavior: 'instant' }); else scrollTo({ top: startRoll, behavior: 'instant' }); }
     return;
   }
   const vorher = kBereich, hatte = !!kOffen;
@@ -399,6 +547,13 @@ function zeigeAnsicht() {
   if (!war || wechsel) { kRoll = 0; scrollTo({ top: 0, behavior: 'instant' }); }
   else if (schmal.matches && !!kOffen !== hatte) scrollTo({ top: kOffen ? 0 : kRoll, behavior: 'instant' });
   if (kOffen && !schmal.matches) $('#k-s').focus({ preventScroll: true });
+}
+function maleSet(s) {
+  const e = $('#set'); e.dataset.id = s.id;
+  e.innerHTML = setSeite(s, `<button class="btn hell" type="button" data-setweg="${s.id}">Löschen</button><button class="btn dunkel" type="button" data-setbearbeiten="${s.id}">Bearbeiten</button>`);
+  const tiefe = weg.length; maleWeg();
+  scrollTo({ top: weg.length < tiefe && rollstand[s.id] || 0, behavior: 'instant' });
+  $('#s-seitentitel').focus({ preventScroll: true });
 }
 function maleRezept(k) {
   const r = $('#rezept'), neu = r.dataset.id !== k.id;
@@ -423,7 +578,6 @@ ${felder}
 }
 const nameFelder = (s, p, bs, bp, max) => `<div class="paar"><label for="k-s">Einzahl<input id="k-s" maxlength="${max}" autocomplete="off" placeholder="z. B. ${bs}" value="${esc(s)}"></label><label for="k-p">Mehrzahl<input id="k-p" maxlength="${max}" autocomplete="off" placeholder="z. B. ${bp}" value="${esc(p === s ? '' : p)}"></label></div>`;
 function kFehler(text) { $('#k-fehler').textContent = text; if (text) $('#k-fehler').scrollIntoView({ block: 'center' }); return !!text; }
-const kartenZahl = n => `${n} ${n === 1 ? 'Karte' : 'Karten'}`;
 function fertig(text) { location.hash = adresse(); melde(text); }
 function geloeschtMelden(text, zurueck) { location.hash = adresse(); melde(text, 'Rückgängig', () => { zurueck(); zeigeAnsicht(); }); }
 function belegt(l) { // Einheiten und Symbole, die auf Karten stehen, bleiben erhalten
@@ -573,7 +727,7 @@ addEventListener('hashchange', zeigeAnsicht);
 
 /* ---------- Sicherung ---------- */
 function sichern() {
-  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ kochkarten: 1, karten: geaendert, geloescht, zutaten: { geaendert: zGeaendert, geloescht: zGeloescht }, einheiten: { geaendert: eGeaendert, geloescht: eGeloescht }, symbole: { geaendert: sGeaendert, geloescht: sGeloescht }, ernaehrung: { geaendert: rGeaendert, geloescht: rGeloescht } }, null, 1)], { type: 'application/json' }));
+  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ kochkarten: 1, karten: geaendert, geloescht, sets, zutaten: { geaendert: zGeaendert, geloescht: zGeloescht }, einheiten: { geaendert: eGeaendert, geloescht: eGeloescht }, symbole: { geaendert: sGeaendert, geloescht: sGeloescht }, ernaehrung: { geaendert: rGeaendert, geloescht: rGeloescht } }, null, 1)], { type: 'application/json' }));
   a.href = u; a.download = 'rezepte.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
 function ladeStamm(j) { // Einheiten und Symbole zuerst, die Karten und Zutaten beziehen sich darauf
@@ -583,8 +737,8 @@ function ladeStamm(j) { // Einheiten und Symbole zuerst, die Karten und Zutaten 
   for (const z of sn) if (!alleSymbole().some(x => x.id !== z.id && gleich(x.name, z.name))) uebernimmSymbol(z);
 }
 async function ladeSicherung(datei) {
-  if (!datei) return; let l, neueZ, wegZ, weg;
-  try { const j = JSON.parse(await datei.text()); if (!Array.isArray(j.karten)) throw 0; ladeStamm(j); l = j.karten.map(pruefe).filter(Boolean).reverse(); weg = Array.isArray(j.geloescht) ? j.geloescht : []; [neueZ, wegZ] = leseZutaten(j.zutaten); } catch { melde('In dieser Datei sind keine Kochkarten.'); return; }
+  if (!datei) return; let l, neueZ, wegZ, weg, neueS;
+  try { const j = JSON.parse(await datei.text()); if (!Array.isArray(j.karten)) throw 0; ladeStamm(j); l = j.karten.map(pruefe).filter(Boolean).reverse(); weg = Array.isArray(j.geloescht) ? j.geloescht : []; neueS = (Array.isArray(j.sets) ? j.sets : []).map(pruefeSet).filter(Boolean); [neueZ, wegZ] = leseZutaten(j.zutaten); } catch { melde('In dieser Datei sind keine Kochkarten.'); return; }
   const alt = [geaendert.slice(), geloescht.slice()]; let n = 0;
   for (const k of l) { // gleiche Karte ersetzen, fremde Namensgleichheit überspringen
     if (alle().some(a => a.id !== k.id && gleich(a.name, k.name))) continue;
@@ -595,32 +749,39 @@ async function ladeSicherung(datei) {
   for (const z of neueZ) if (!alleZutaten().some(x => x.id !== z.id && (gleich(x.s, z.s) || gleich(x.p, z.p)))) uebernimmZutat(z);
   for (const id of wegZ) if (!zGeloescht.includes(id)) zGeloescht.push(id);
   speichereZutaten();
-  maleSammlung();
-  melde(`${n} ${n === 1 ? 'Karte' : 'Karten'} geladen` + (l.length > n ? `, ${l.length - n} mit schon vergebenem Namen übersprungen` : ''));
+  const altS = sets; for (const s of neueS) { const i = sets.findIndex(x => x.id === s.id); if (i >= 0) sets = sets.with(i, s); else if (!sets.some(x => gleich(x.name, s.name))) sets = [...sets, s]; }
+  if (!speichereSets()) { sets = altS; melde('Die Karten sind geladen, für die Sets reicht der Speicher dieses Browsers nicht.'); maleSammlung(); return; }
+  maleSammlung(); maleSets();
+  melde(`${kartenZahl(n)}${neueS.length ? ` und ${neueS.length} ${neueS.length === 1 ? 'Set' : 'Sets'}` : ''} geladen` + (l.length > n ? `, ${l.length - n} mit schon vergebenem Namen übersprungen` : ''));
 }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if ('neu' in d) bearbeite(leereKarte(art));
+  if ('neu' in d) starteAblauf('karte');
+  else if ('setneu' in d) starteAblauf('set');
+  else if (d.setbearbeiten) starteAblauf('set', d.setbearbeiten);
+  else if (d.schritt) geheZu(+d.schritt);
+  else if ('zurueck' in d) geheZu(ablauf.schritt - 1);
+  else if ('abbrechen' in d) brichAb();
+  else if (b.id === 'v-ja') { $('#verwerfen').close(); verwirf(); }
+  else if (d.setweg) loescheSet(d.setweg);
   else if (d.fart) { entwurf.cat = d.fart; maleEntwurf(); $('#fa-' + d.fart).focus(); }
   else if (d.fern) { entwurf.ern = entwurf.ern.includes(d.fern) ? entwurf.ern.filter(e => e !== d.fern) : [...entwurf.ern, d.fern]; maleEntwurf(); $('#fe-' + d.fern).focus(); }
-  else if (d.bearbeiten) { bearbeite(finde(d.bearbeiten), 'Karte bearbeiten'); if (d.feld) $('#' + d.feld).focus(); }
+  else if (d.bearbeiten) starteAblauf('karte', d.bearbeiten, d.feld);
   else if (d.weg) {
     const k = finde(d.weg), zurueck = loesche(k.id); location.hash = '#sammlung'; maleSammlung();
     melde(`${k.name} gelöscht`, 'Rückgängig', () => { zurueck(); maleSammlung(); });
   }
   else if (b.id === 'sichern') sichern();
   else if (b.id === 'laden') $('#datei').click();
-  else if (d.seite) zeigeSeite(+d.seite);
-  else if (b.id === 'f-zurueck') zeigeSeite(seite - 1);
   else if (b.id === 'f-zutat') oeffneWahl();
   else if (b.id === 'f-schritt') oeffneSchritt();
   else if (b.id === 'f-direkt') sichereEntwurf();
   else if (b.id === 'f-bildwahl') $('#f-bild').click();
   else if (b.id === 'f-bildweg') { entwurf.bild = ''; maleEntwurf(); }
 });
-$('#form').addEventListener('submit', e => { e.preventDefault(); if (seite === 3) sichereEntwurf(); else if (pruefeName()) zeigeSeite(seite + 1); });
+$('#form').addEventListener('submit', e => { e.preventDefault(); if (seite === 3) sichereEntwurf(); else geheZu(seite + 1); });
 $('#form').addEventListener('input', e => {
   const id = e.target.id; if (!entwurf) return;
   $('#f-fehler').textContent = '';
@@ -632,6 +793,6 @@ $('#form').addEventListener('input', e => {
 $('#f-bild').addEventListener('change', e => { nimmBild(e.target.files[0]); e.target.value = ''; });
 $('#datei').addEventListener('change', e => { ladeSicherung(e.target.files[0]); e.target.value = ''; });
 $('#ern').innerHTML = ernaehrungsWahl();
-ladeEigene();
-maleSammlung();
+ladeEigene(); ladeSets();
+maleSammlung(); maleSets();
 zeigeAnsicht();

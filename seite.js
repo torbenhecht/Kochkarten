@@ -3,6 +3,8 @@
 
 /* Das gerade geöffnete Rezept, falls eins offen ist */
 const aktuell = () => { const r = $('#rezept'); return r && !r.hidden ? finde(r.dataset.id) : undefined; };
+const aktuellesSet = () => { const s = $('#set'); return s && !s.hidden ? findeSet(s.dataset.id) : undefined; };
+const ort = () => aktuell() || aktuellesSet(), findeOrt = id => finde(id) || findeSet(id);
 /* Auswahl im Zutatenfeld, am Anfang mit den Zutaten aller verknüpften Karten. Sie gilt für das geöffnete Rezept, auch auf der Einkaufsliste und beim Drucken. */
 let wahl = {};
 const wahlFuer = k => wahl.id === k.id ? wahl : (wahl = { id: k.id, personen: k.p, mit: mitZutaten(k).map(v => v.id) });
@@ -53,35 +55,36 @@ function maleSammlung() { // Beim Filtern darf die Seite nicht springen: Chips u
   raster.style.minHeight = hoehe + 'px';
   raster.innerHTML = l.length
     ? l.map(k => `<div class="stueck">${knopf(k)}</div>`).join('')
-    : `<div class="leer" ${art ? farbe(art) : ''}><strong>${leerHerz ? 'Noch nichts gemerkt' : gefiltert || nurGemerkt ? 'Keine passende Karte' : art ? 'Noch keine Karte in ' + ARTEN[art] : 'Noch keine Karten'}</strong><span>${leerHerz ? 'Öffne ein Rezept und tippe oben rechts auf das Herz.' : gefiltert || nurGemerkt ? 'Ändere die Suche oder die Filter.' : 'Schau bald wieder vorbei.'}</span>${$('#nav-neu') ? '<button class="btn" type="button" data-neu>Karte anlegen</button>' : ''}</div>`;
+    : `<div class="leer" ${art ? farbe(art) : ''}><strong>${leerHerz ? 'Noch nichts gemerkt' : gefiltert || nurGemerkt ? 'Keine passende Karte' : art ? 'Noch keine Karte in ' + ARTEN[art] : 'Noch keine Karten'}</strong><span>${leerHerz ? 'Öffne ein Rezept und tippe oben rechts auf das Herz.' : gefiltert || nurGemerkt ? 'Ändere die Suche oder die Filter.' : 'Schau bald wieder vorbei.'}</span>${$('#karte-neu') ? '<button class="btn" type="button" data-neu>Karte anlegen</button>' : ''}</div>`;
   raster.style.minHeight = Math.max(0, hoehe - Math.max(0, unten)) + 'px'; // bei wenigen Treffern nur so weit kürzen, dass die Seite stehen bleibt
   maleVerwaltung();
 }
 
-/* ---------- Zurück zum vorigen Rezept ----------
-   weg merkt sich die Rezepte, über deren Verweise man gekommen ist, z. B. Lasagne > Béchamel.
+/* ---------- Zurück zum vorigen Rezept oder Set ----------
+   weg merkt sich, worüber man gekommen ist, z. B. Set > Lasagne > Béchamel.
    Er gilt nur für diesen Tab und beginnt auf der Startseite neu. */
 const WEG = 'kochkarten.weg', rollstand = {};
 let weg = [];
 try { weg = JSON.parse(sessionStorage.getItem(WEG)) || []; if (!Array.isArray(weg)) weg = []; } catch { }
 function setzeWeg(l) { weg = l; try { sessionStorage.setItem(WEG, JSON.stringify(l)); } catch { } }
 function maleWeg() {
-  const k = aktuell(), i = k ? weg.lastIndexOf(k.id) : -1;
+  const k = ort(), i = k ? weg.lastIndexOf(k.id) : -1;
   setzeWeg(i < 0 ? (k ? [k.id] : []) : weg.slice(0, i + 1)); // auch nach der Zurück-Taste des Browsers richtig
-  const davor = finde(weg.at(-2));
+  const davor = findeOrt(weg.at(-2));
   const knopf = $('#nav-alle'); if (!knopf || !k) return; // in der Kopfzeile: „Alle Karten“ oder zurück zum vorigen Rezept
   knopf.href = davor ? link(davor) : PFAD + '#sammlung';
-  knopf.innerHTML = '<span class="pfeil" aria-hidden="true">←</span>' + (davor ? `<span class="mini" ${farbe(davor.cat)}>${zeichen([davor])}</span><span class="text"><span class="lang">Zurück zu </span>${esc(davor.name)}</span>` : 'Alle Karten');
+  knopf.innerHTML = '<span class="pfeil" aria-hidden="true">←</span>' + (davor ? `<span class="mini">${mini(davor)}</span><span class="text"><span class="lang">Zurück zu </span>${esc(davor.name)}</span>` : 'Alle Karten');
 }
 document.addEventListener('click', e => {
-  const a = e.target.closest('#rezept a, #nav-alle'), k = aktuell(); if (!a || !k || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const ziel = alle().find(v => link(v) === a.getAttribute('href')); if (!ziel) return;
+  const a = e.target.closest('#rezept a, #set a, #nav-alle'), k = ort(); if (!a || !k || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const ziel = [...alle(), ...sets].find(v => link(v) === a.getAttribute('href')); if (!ziel) return;
   if (weg.at(-2) === ziel.id) { e.preventDefault(); history.back(); return; } // dorthin zurück, wo man herkam, auch an dieselbe Stelle
   rollstand[k.id] = scrollY; setzeWeg([...weg, ziel.id]);
 });
 addEventListener('pageshow', e => { // auch wenn der Browser die Seite beim Zurückgehen aus dem Zwischenspeicher holt
   maleWeg(); ladeGemerkt(); maleHerz();
   if ($('#raster') && (gemerkt.length || e.persisted)) maleSammlung();
+  if ($('#set-raster') && aktuellesSet()) $('#set-raster').innerHTML = setRaster(aktuellesSet()); // Herzen bei gemerkten Rezepten
 });
 
 /* ---------- Zeitbalken auf der Rezeptseite ----------
@@ -201,7 +204,7 @@ document.addEventListener('click', e => {
   else if (d.einkauf) oeffneEinkauf(d.einkauf);
   else if ('drucken' in d) drucke();
   else if ('merken' in d) merke(aktuell());
-  else if ('teilen' in d) teile(aktuell());
+  else if ('teilen' in d) teile(ort());
   else if (b.id === 'nur-gemerkt') { nurGemerkt = !nurGemerkt; maleSammlung(); }
   else if ('art' in d) { art = d.art === art ? '' : d.art; maleSammlung(); } // noch einmal antippen: wieder alle
 });

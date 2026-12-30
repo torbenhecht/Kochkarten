@@ -4,6 +4,7 @@
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--hoehe-kopf)); /* Fenster ohne Kopfzeile */
+  --fuss-grund: var(--bg);
   background: var(--bg);
   color: var(--ink);
 
@@ -50,11 +51,14 @@
     border-color: color-mix(in srgb, var(--main) 45%, var(--bg));
     background: var(--bg);
   }
+}
 
-  /* Safari zeigt ab iOS 26 unter dem Fenster, hinter seiner Adressleiste, noch einen Streifen der Seite. Feste Elemente
-     werden dort abgeschnitten. Diese Fläche verlängert die Fußzeile nach unten: Sie gehört zum Inhalt und wandert beim Scrollen mit dem Fensterrand mit. */
-  @supports (animation-timeline: scroll()) {
-    @media (max-width: 700px), (hover: none) and (pointer: coarse) {
+/* Safari zeigt ab iOS 26 unter dem Fenster, hinter seiner Adressleiste, noch einen Streifen der Seite. Feste Elemente
+   werden dort abgeschnitten. Diese Fläche verlängert die Fußzeile nach unten: Sie gehört zum Inhalt und wandert beim Scrollen mit dem Fensterrand mit. */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 700px), (hover: none) and (pointer: coarse) {
+    .rezept,
+    .wizard {
       position: relative;
       overflow: clip;
 
@@ -64,7 +68,7 @@
         inset: 100% 0 auto;
         z-index: 2;
         height: 50vh;
-        background: var(--bg);
+        background: var(--fuss-grund);
         pointer-events: none;
         animation: fensterrand linear both;
         animation-timeline: scroll(root);

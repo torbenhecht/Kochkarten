@@ -32,7 +32,14 @@
   }
 }
 
-/* auf der Rezeptseite über der Fußzeile */
-body:has(.rezept:not([hidden])) > #toast {
+/* bei Rezepten und beim Anlegen über der Fußzeile, damit sie keine Knöpfe verdeckt */
+body:has(:is(.rezept, .wizard):not([hidden])) > #toast {
   bottom: calc(var(--hoehe) + var(--sp-6));
+}
+
+/* auf dem Handy stehen die Knöpfe beim Bearbeiten in zwei Zeilen */
+@media (max-width: 700px) {
+  body:has(.wizard:not([hidden])) > #toast {
+    bottom: calc(2 * var(--hoehe) + var(--sp-6) + var(--sp-1));
+  }
 }

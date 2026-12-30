@@ -33,7 +33,8 @@ if (existsSync(join(WURZEL, 'daten/rezepte.json'))) {
   if (!Array.isArray(welt.STAND?.karten)) abbruch('daten/rezepte.json enthält keine Kochkarten.');
   tu(`[eGeaendert, eGeloescht] = leseEinheiten(STAND.einheiten); [sGeaendert, sGeloescht] = leseSymbole(STAND.symbole); [rGeaendert, rGeloescht] = leseErnaehrung(STAND.ernaehrung); baueEinheiten(); baueSymbole(); baueErnaehrung();
 [zGeaendert, zGeloescht] = leseZutaten(STAND.zutaten);
-geaendert = STAND.karten.map(pruefe).filter(Boolean); geloescht = (Array.isArray(STAND.geloescht) ? STAND.geloescht : []).filter(id => typeof id === 'string');`);
+geaendert = STAND.karten.map(pruefe).filter(Boolean); geloescht = (Array.isArray(STAND.geloescht) ? STAND.geloescht : []).filter(id => typeof id === 'string');
+sets = (Array.isArray(STAND.sets) ? STAND.sets : []).map(pruefeSet).filter(Boolean);`);
 }
 const karten = tu('alle()');
 if (!karten.length) abbruch('Es gibt keine Karten.');
@@ -43,23 +44,32 @@ const { esc, zeilen, dauer, ganzerName } = tu('({ esc, zeilen, dauer, ganzerName
 const kurz = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 rmSync(ZIEL, { recursive: true, force: true }); mkdirSync(ZIEL, { recursive: true });
 const vergeben = new Set();
+function legeBildAb(bild, adresse, name) { // eigene Bilder als Datei; die Prüfsumme im Namen sorgt dafür, dass Browser neue Bilder sofort laden
+  const daten = bild.match(/^data:image\/(png|webp|jpeg);base64,(.+)$/);
+  if (daten) {
+    const inhalt = Buffer.from(daten[2], 'base64'), datei = `bilder/${adresse}-${createHash('sha256').update(inhalt).digest('hex').slice(0, 8)}.${daten[1] === 'jpeg' ? 'jpg' : daten[1]}`;
+    schreibe(datei, inhalt); return datei;
+  }
+  if (bild && !existsSync(join(WURZEL, bild))) { console.warn(`Hinweis: ${bild} fehlt, „${name}“ erscheint ohne Bild.`); return ''; }
+  if (bild) { mkdirSync(join(ZIEL, 'bilder'), { recursive: true }); cpSync(join(WURZEL, bild), join(ZIEL, bild)); }
+  return bild;
+}
 const fertig = karten.map(k => {
   const adresse = [kurz(k.name), kurz(ganzerName(k)), kurz(k.name + '-' + k.id)].find(a => a && !vergeben.has(a)) || k.id;
   vergeben.add(adresse);
-  let bild = k.bild || '';
-  const daten = bild.match(/^data:image\/(png|webp|jpeg);base64,(.+)$/);
-  if (daten) { // eigene Bilder als Datei ablegen; die Prüfsumme im Namen sorgt dafür, dass Browser neue Bilder sofort laden
-    const inhalt = Buffer.from(daten[2], 'base64');
-    bild = `bilder/${adresse}-${createHash('sha256').update(inhalt).digest('hex').slice(0, 8)}.${daten[1] === 'jpeg' ? 'jpg' : daten[1]}`;
-    schreibe(bild, inhalt);
-  } else if (bild) {
-    if (!existsSync(join(WURZEL, bild))) { console.warn(`Hinweis: ${bild} fehlt, „${k.name}“ erscheint ohne Bild.`); bild = ''; }
-    else { mkdirSync(join(ZIEL, 'bilder'), { recursive: true }); cpSync(join(WURZEL, bild), join(ZIEL, bild)); }
-  }
+  const bild = legeBildAb(k.bild || '', adresse, k.name);
   return { ...k, bild, url: `rezepte/${adresse}/` };
 });
 welt.FERTIG = fertig;
 tu('geaendert = FERTIG; geloescht = KARTEN.map(k => k.id).filter(id => !FERTIG.some(k => k.id === id));');
+
+/* Sets ohne Karten erscheinen nicht */
+const setAdressen = new Set();
+const fertigeSets = tu('sets.map(s => ({ ...s, karten: setKarten(s).map(k => k.id) }))').filter(s => s.karten.length).map(s => {
+  const adresse = [kurz(s.name), kurz(s.name + '-' + s.id)].find(a => a && !setAdressen.has(a)) || s.id; setAdressen.add(adresse);
+  return { ...s, bild: legeBildAb(s.bild, 'set-' + adresse, s.name), url: `sets/${adresse}/` };
+});
+welt.FERTIGE_SETS = fertigeSets; tu('sets = FERTIGE_SETS;');
 
 /* ---------- Dateien für alle Seiten ---------- */
 cpSync(join(WURZEL, 'schriften'), join(ZIEL, 'schriften'), { recursive: true });
@@ -70,7 +80,7 @@ const css = [...lies('style.css').matchAll(/@import url\("([^"]+)"\)/g)].map(m =
 schreibe('css/kochkarten.css', css);
 const alsJs = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
 const auswahl = tu('({ ARTEN, ERNAEHRUNG, GRUPPEN, EINHEITEN, SYMBOLE, SYMBOLE_EIGEN: [...eigeneSymbole], KATALOG: alleZutaten() })');
-schreibe('js/daten.js', `'use strict';\n` + Object.entries({ ...auswahl, KARTEN: fertig }).map(([n, w]) => `const ${n} = ${alsJs(w)};`).join('\n') + '\n');
+schreibe('js/daten.js', `'use strict';\n` + Object.entries({ ...auswahl, KARTEN: fertig, SETS: fertigeSets }).map(([n, w]) => `const ${n} = ${alsJs(w)};`).join('\n') + '\n');
 
 /* ---------- Seiten ---------- */
 const vorlage = lies('index.html').replace(/<!-- nur bearbeiten -->[\s\S]*?<!-- \/nur bearbeiten -->\n?/g, '').replace(/<!-- Bearbeitungsfassung[\s\S]*?-->\n/, '');
@@ -79,12 +89,15 @@ const ersetze = (html, alt, neu) => { if (html.split(alt).length !== 2) abbruch(
 const benutzt = new Set(fertig.map(k => k.sym).filter(Boolean));
 const SCHUTZ = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`;
 const rechtliches = pfad => `<nav class="rechtliches" aria-label="Rechtliches"><a href="${pfad}impressum/">Impressum</a><a href="${pfad}datenschutz/">Datenschutz</a></nav>`;
-/* schlicht: Textseite ohne Rezeptfarben, z. B. Impressum
+/* schlicht: Textseite ohne Rezeptfarben, z. B. Impressum; set: das Set, wenn es eine Set-Seite ist
    pfad: Weg von der Seite zurück zur Startseite; ort: Adresse der Seite, null = nicht für Suchmaschinen */
-function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 'haupt', kennung = '', schlicht = false }) {
+function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 'haupt', kennung = '', schlicht = false, set = null }) {
   let h = nimm(vorlage, start ? 'rezept' : 'start');
-  if (!kennung) h = nimm(h, 'aktionen'); // merken und teilen gibt es nur bei Rezepten
-  h = h.replace(/<!-- \/?(start|rezept|aktionen) -->\n?/g, '');
+  const welche = set ? tu('setFarbe')(set) : `data-farbe="${esc(art)}"`;
+  if (!kennung) h = nimm(h, 'aktionen'); // teilen gibt es bei Rezepten und Sets, merken nur bei Rezepten
+  if (set) h = nimm(h, 'merken');
+  if (!fertigeSets.length) h = nimm(h, 'sets');
+  h = h.replace(/<!-- \/?(start|rezept|aktionen|merken|sets) -->\n?/g, '');
   h = h.replace(/<symbol id="s-([\w-]+)"[\s\S]*?<\/symbol>\n?/g, (s, id) => benutzt.has(id) ? s : ''); // nur gebrauchte Symbole mitschicken
   h = ersetze(h, 'id="eigene-symbole" width="0" height="0" style="position:absolute" aria-hidden="true">', 'id="eigene-symbole" width="0" height="0" style="position:absolute" aria-hidden="true">' + tu('symbolVorlagen()'));
   const adresse = BASIS && ort !== null ? `${BASIS}/${ort}` : '';
@@ -104,9 +117,9 @@ function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 
   if (!start) {
     h = ersetze(h, 'id="nav-alle" href="#sammlung" hidden', `id="nav-alle" href="${pfad}#sammlung"`);
     if (kennung) h = ersetze(h, 'id="nav-aktionen" hidden', 'id="nav-aktionen"');
-    if (!schlicht) h = ersetze(h, '<header class="band kopf">', `<header class="band kopf" data-farbe="${esc(art)}">`);
+    if (!schlicht) h = ersetze(h, '<header class="band kopf">', `<header class="band kopf" ${welche}>`);
   }
-  h = ersetze(h, '<section class="rezept" id="rezept" hidden></section>\n', schlicht ? `<section class="band textseite">${inhalt}</section>\n` : inhalt && `<section class="rezept" id="rezept"${kennung && ` data-id="${esc(kennung)}"`} data-farbe="${esc(art)}">${inhalt}</section>\n`);
+  h = ersetze(h, '<section class="rezept" id="rezept" hidden></section>\n', schlicht ? `<section class="band textseite">${inhalt}</section>\n` : inhalt && `<section class="rezept${set ? ' setseite' : ''}" id="${set ? 'set' : 'rezept'}"${kennung && ` data-id="${esc(kennung)}"`} ${welche}>${inhalt}</section>\n`);
   if (start || schlicht) h = ersetze(h, '</main>\n', `</main>\n<footer class="band ende">${rechtliches(pfad)}</footer>\n`);
   return ersetze(h, '</body>', ['daten', 'basis', 'seite'].map(d => `<script src="${pfad}js/${d}.js"></script>\n`).join('') + '</body>').replace(/\n{2,}/g, '\n');
 }
@@ -116,6 +129,7 @@ const mitPfad = (pfad, code) => { welt.WEG = pfad; return tu(`PFAD = WEG; ${code
 const aufzaehlung = BASIS && fertig.length > 1 ? { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: fertig.map((k, i) => ({ '@type': 'ListItem', position: i + 1, url: `${BASIS}/${k.url}` })) } : null;
 let start = seite({ pfad: '', ort: '', titel: SEITE + ' – Rezepte, die ineinandergreifen', text: BESCHREIBUNG, bild: fertig[0].bild, daten: aufzaehlung, start: true });
 start = ersetze(start, 'id="faecher"></div>', 'id="faecher">' + mitPfad('', `faecherKarten().map(k => knopf(k, false)).join('')`) + '</div>');
+if (fertigeSets.length) start = ersetze(start, 'id="schachteln"></div>', 'id="schachteln">' + mitPfad('', `sets.map(setKnopf).join('')`) + '</div>');
 start = ersetze(start, 'aria-live="polite"></div>', 'aria-live="polite">' + mitPfad('', `alle().map(k => '<div class="stueck">' + knopf(k) + '</div>').join('')`) + '</div>');
 start = ersetze(start, 'aria-label="Kartenart"></div>', 'aria-label="Kartenart">' + tu(`artenChips('')`) + '</div>');
 start = ersetze(start, '<select id="ern"></select>', '<select id="ern">' + tu('ernaehrungsWahl()') + '</select>');
@@ -144,6 +158,15 @@ for (const k of fertig) {
   schreibe(k.url + 'index.html', seite({ pfad: '../../', ort: k.url, titel: `${voll} – ${SEITE}`, text, bild: k.bild, daten, inhalt: mitPfad('../../', `rezeptSeite(K, '', ${JSON.stringify(rechtliches('../../'))})`), art: k.cat, kennung: k.id }));
 }
 
+/* Seiten der Sets */
+for (const s of fertigeSets) {
+  welt.S = s; const drin = tu('setKarten(S)');
+  let text = zeilen(s.text).join(' ') || `Set mit ${tu('kartenZahl')(drin.length)}: ${drin.map(k => k.name).join(', ')}.`;
+  if (text.length > 155) text = text.slice(0, 154).replace(/\s+\S*$/, '') + '…';
+  const daten = BASIS && drin.length > 1 ? { '@context': 'https://schema.org', '@type': 'ItemList', name: s.name, itemListElement: drin.map((k, i) => ({ '@type': 'ListItem', position: i + 1, url: `${BASIS}/${k.url}` })) } : null;
+  schreibe(s.url + 'index.html', seite({ pfad: '../../', ort: s.url, titel: `${s.name} – ${SEITE}`, text, bild: s.bild || drin.find(k => k.bild)?.bild, daten, inhalt: mitPfad('../../', `setSeite(S, '', ${JSON.stringify(rechtliches('../../'))})`), kennung: s.id, set: s }));
+}
+
 /* Impressum und Datenschutz: Texte in website/impressum.html und website/datenschutz.html, die Angaben dazu in angaben.json */
 for (const [ort, titel] of [['impressum', 'Impressum'], ['datenschutz', 'Datenschutz']]) {
   const inhalt = lies(`website/${ort}.html`).replace(/\{\{(\w+)\}\}/g, (_, f) => esc(f === 'seite' ? SEITE : IMPRESSUM[f]?.trim() ?? abbruch(`Unbekannter Platzhalter {{${f}}} in website/${ort}.html.`)));
@@ -158,11 +181,12 @@ schreibe('404.html', seite({ pfad: fest, ort: null, titel: `Seite nicht gefunden
 /* Für Suchmaschinen */
 /* Solange beiGoogle auf false steht, bittet jede Seite Suchmaschinen, sie nicht aufzunehmen. robots.txt sperrt nichts, sonst könnten sie das nicht lesen. */
 const SITEMAP = BASIS && GOOGLE === true;
-if (SITEMAP) schreibe('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...fertig.map(k => k.url)].map(u => `<url><loc>${esc(`${BASIS}/${u}`)}</loc></url>`).join('\n')}\n</urlset>\n`);
+if (SITEMAP) schreibe('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...fertigeSets.map(s => s.url), ...fertig.map(k => k.url)].map(u => `<url><loc>${esc(`${BASIS}/${u}`)}</loc></url>`).join('\n')}\n</urlset>\n`);
 schreibe('robots.txt', `User-agent: *\nAllow: /\n${SITEMAP ? `Sitemap: ${BASIS}/sitemap.xml\n` : ''}`);
 schreibe('.nojekyll', '');
 
 console.log(`${fertig.length} ${fertig.length === 1 ? 'Rezept' : 'Rezepte'} gebaut für ${BASIS || 'eine Vorschau ohne feste Adresse'}:`);
 for (const k of fertig) console.log(`  /${k.url}  ${ganzerName(k)}`);
+for (const s of fertigeSets) console.log(`  /${s.url}  Set „${s.name}“, ${tu('kartenZahl')(s.karten.length)}`);
 if (GOOGLE !== true) console.log('Suchmaschinen: noch nicht freigegeben (beiGoogle in website/angaben.json).');
 if (!BASIS) console.log('Hinweis: Ohne BASIS_URL gibt es keine Sitemap.');

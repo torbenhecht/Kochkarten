@@ -12,7 +12,7 @@ const KREUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#kreuz"/><
    PFAD führt auf der öffentlichen Website von jeder Seite zur Startseite, z. B. „../../“. In der Bearbeitungsfassung ist er leer.
    Dort haben Rezepte Adressen mit #, öffentlich eine eigene Seite (url). */
 let PFAD = typeof document === 'undefined' ? '' : document.documentElement.dataset.pfad || '';
-const link = k => k.url ? PFAD + k.url : '#rezept/' + k.id;
+const link = k => k.url ? PFAD + k.url : (k.karten ? '#set/' : '#rezept/') + k.id; // für Rezepte und Sets
 const bildPfad = k => k.bild.startsWith('data:') ? k.bild : PFAD + k.bild;
 
 /* ---------- Karten finden ---------- */
@@ -22,6 +22,15 @@ const alle = () => [...geaendert.filter(k => !istStart(k.id)), ...KARTEN.filter(
 const finde = id => alle().find(k => k.id === id);
 const nachName = n => alle().find(k => gleich(k.name, n));
 const verweise = k => [...k.steps.matchAll(/\[([^\]\n]+)\]/g)].map(m => nachName(m[1])).filter((v, i, l) => v && l.indexOf(v) === i);
+
+/* ---------- Sets ----------
+   Ein Set ist eine Schachtel mit mehreren Karten: { id, name, text, bild, titel, grund, schrift, karten }
+   grund und schrift sind seine Farben, karten die Kennungen der enthaltenen Rezepte, titel: Name steht auch auf dem Cover. */
+let sets = typeof SETS === 'undefined' ? [] : SETS;
+const findeSet = id => sets.find(s => s.id === id);
+const setKarten = s => s.karten.map(finde).filter(Boolean); // gelöschte Karten fallen weg
+const setFarbe = s => `data-farbe="set" style="--set-grund:${esc(s.grund)};--set-schrift:${esc(s.schrift)}"`; // Farbwelt eines Sets, siehe css/components/schachtel.css
+const kartenZahl = n => n === 1 ? '1 Karte' : `${n} Karten`;
 
 /* ---------- Ernährungsweise, Symbole und Tags ---------- */
 /* Ältere Karten haben noch keine Ernährungsweise, bei ihnen zählt das Symbol */
@@ -98,6 +107,25 @@ let gemerkt = []; // Kennungen der gemerkten Rezepte, jeder Besucher hat seine e
 const ganzerName = k => k.name + (k.sub ? ' ' + k.sub : '');
 const knopf = (k, klein = true) => `<a class="karte${klein ? ' klein-karte' : ''}" href="${esc(link(k))}" data-karte="${esc(k.id)}" aria-label="${esc(ganzerName(k))}${klein && gemerkt.includes(k.id) ? ', gemerkt' : ''}">${vorne(k)}${klein && gemerkt.includes(k.id) ? `<svg class="gemerkt" ${farbe(k.cat)} viewBox="0 0 24 24" aria-hidden="true"><use href="#herz"/></svg>` : ''}</a>`;
 
+/* ---------- Schachtel eines Sets ---------- */
+function schachtel(s) { // aus der Öffnung schauen die ersten Karten in ihren Farben heraus
+  const karten = setKarten(s), lang = Math.max(1, ...s.name.split(/[\s-]+/).map(w => w.length));
+  return `<span class="schachtel" ${setFarbe(s)}><span class="set-stapel" aria-hidden="true">${karten.slice(0, 3).map(k => `<span ${farbe(k.cat)}></span>`).join('')}</span><span class="set-huelle"><span class="set-front">${s.bild ? `<img src="${esc(bildPfad(s))}" alt="" decoding="async">` : ''}${s.titel || !s.bild ? `<b style="--passt:${(118 / lang).toFixed(2)}cqw">${esc(s.name || 'Name')}</b>` : ''}</span></span></span>`;
+}
+const setKnopf = s => `<a class="set-karte" href="${esc(link(s))}" data-set="${esc(s.id)}">${schachtel(s)}<span class="set-name"><b>${esc(s.name)}</b><span>${kartenZahl(setKarten(s).length)}</span></span></a>`;
+/* Zeichen für einen Verweis: Mini-Karte in den Farben des Rezepts, bei Sets eine Mini-Schachtel */
+const mini = k => k.karten ? `<span ${setFarbe(k)}><svg class="mk" viewBox="0 0 9 13" style="--b:9;--h:13" aria-hidden="true"><use href="#ms"/></svg></span>` : `<span ${farbe(k.cat)}>${zeichen([k])}</span>`;
+const setRaster = s => setKarten(s).map(k => `<div class="stueck">${knopf(k)}</div>`).join('');
+/* Die ganze Seite eines Sets, Knöpfe und Ende wie bei rezeptSeite */
+function setSeite(s, knoepfe = '', ende = '') {
+  const n = setKarten(s).length;
+  return `<div class="band r-in">
+<div class="set-kopf">${schachtel(s)}<div class="set-text"><h1 id="s-seitentitel" tabindex="-1">${esc(s.name)}</h1>${zeilen(s.text).map(z => `<p>${esc(z)}</p>`).join('')}<p class="set-anzahl">${kartenZahl(n)}</p></div></div>
+${n ? `<div class="raster" id="set-raster">${setRaster(s)}</div>` : '<p>In diesem Set sind noch keine Karten.</p>'}
+${ende}</div>${knoepfe && `
+<div class="ed-fuss">${knoepfe}</div>`}`;
+}
+
 /* ---------- Bausteine der Startseite ---------- */
 const faecherKarten = () => [...new Set([finde('lasagne'), finde('bechamel'), ...alle()].filter(Boolean))].slice(0, 2); // die zwei großen Karten oben
 const artenChips = art => `<button type="button" class="chip" data-art="" aria-pressed="${!art}">Alle</button>` + Object.entries(ARTEN).map(([id, name]) => `<button type="button" class="chip" data-art="${id}" ${farbe(id)} aria-pressed="${art === id}">${name}</button>`).join('');
@@ -105,7 +133,7 @@ const ernaehrungsWahl = () => '<option value="">Ernährung: alle</option>' + Obj
 
 /* ---------- Rezeptseite ---------- */
 function kartenTeile(k, wahl) { // Bausteine für Rezeptseite, Vorschau im Editor und A4-Blatt
-  const bezug = (t, l) => l.length ? `<section class="d-bezug"><h2>${t}</h2><div class="chips">${l.map(a => `<a class="chip" href="${esc(link(a))}"><span ${farbe(a.cat)}>${zeichen([a])}</span>${esc(a.name)}</a>`).join('')}</div></section>` : '';
+  const bezug = (t, l) => l.length ? `<section class="d-bezug"><h2>${t}</h2><div class="chips">${l.map(a => `<a class="chip" href="${esc(link(a))}">${mini(a)}${esc(a.name)}</a>`).join('')}</div></section>` : '';
   const zutaten = zutatenHtml(k, wahl);
   const zeiten = k.t || k.x ? `<section class="d-zeit">${zeitbalken(k)}<p>${k.t ? `<span class="aktiv"><b>${dauer(k.t).join(' ')}</b> Zubereitungszeit</span>` : ''}${k.x ? `<span class="warten"><b>${dauer(k.x).join(' ')}</b> Wartezeit</span>` : ''}</p></section>` : '';
   return {
@@ -142,7 +170,7 @@ function rezeptSeite(k, knoepfe = '', ende = '') {
   </div>
   <div class="d-rechts">
     ${zeiten}${schritte}
-    ${bezug('Steckt in', steckt)}
+    ${bezug('Steckt in', steckt)}${bezug('In diesen Sets', sets.filter(s => s.karten.includes(k.id)))}
   </div>
 </div>
 ${ende}</div>

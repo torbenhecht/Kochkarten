@@ -1,0 +1,84 @@
+/* Sets: Schachteln auf der Startseite, Seite eines Sets, Editor */
+
+.sets {
+  background: var(--grund-sets);
+}
+
+.sets-leer {
+  grid-column: 1 / -1;
+}
+
+/* Seite eines Sets in seinen Farben, Aufbau wie .rezept */
+.setseite {
+  /* ohne Knöpfe unten gibt es keine Leiste, die verlängert werden muss */
+  &:not(:has(.ed-fuss))::after {
+    display: none;
+  }
+
+  .raster {
+    margin-top: var(--sp-5);
+  }
+
+  /* der dunkle Knopf wäre in der Schriftfarbe: Text darauf in der Hintergrundfarbe */
+  .btn.dunkel {
+    color: var(--bg);
+  }
+}
+
+.set-kopf {
+  display: grid;
+  grid-template-columns: minmax(0, 230px) minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-5);
+  align-items: center;
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--sp-2);
+  }
+}
+
+.set-text {
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-gross);
+
+  @media (max-width: 700px) {
+    font-size: var(--fs-text);
+  }
+}
+
+.set-anzahl {
+  font-weight: 600;
+}
+
+/* Editor */
+#seteditor {
+  input[type="color"] {
+    padding: var(--sp-05);
+    cursor: pointer;
+  }
+
+  .haken {
+    display: inline-flex;
+    justify-self: start;
+    font-weight: 400;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+  }
+
+  .mk {
+    --e: 1.8px;
+  }
+
+  #se-kontrast:empty {
+    display: none;
+  }
+
+  .vorschau .karte {
+    width: min(100%, 330px, (100dvh - 260px) / 1.63);
+  }
+}

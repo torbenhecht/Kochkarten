@@ -52,9 +52,6 @@
   --hoehe-klein: 40px;
   --hoehe-kopf: 80px; /* feste Kopfzeile */
 
-  /* Höhe des Editors, unabhängig vom Inhalt. Auf kleinen Fenstern bleibt etwas Rand. */
-  --hoehe-dialog: min(880px, calc(100dvh - var(--sp-3)));
-
   /* Zeitbalken im Kartendialog: Länge einer Minute, 10 Minuten = 32px */
   --zeit-minute: 3.2px;
 
@@ -72,6 +69,7 @@
   /* Ergänzungen für die Website */
   --hell: #fbf8f0;
   --gelb: #fbc250;
+  --grund-sets: #dfd4bb; /* Bereich „Sets“ auf der Startseite */
   --rand: #cfc6b1;
   --linie: #d8cfba;
   --gedaempft: #5d574b;
@@ -91,6 +89,11 @@
   --schatten-karte-hover: 0 8px 22px rgb(47 43 60/0.24);
   --schatten-essen: drop-shadow(-1.2cqw 2.2cqw 1.4cqw rgb(30 20 30/0.35));
   --abdunklung: rgb(35 31 46/0.72); /* Seite hinter einem Dialog */
+
+  /* Schachtel eines Sets: Lichtkante links, Schattenkante rechts */
+  --schachtel-licht: rgb(255 255 255/0.16);
+  --schachtel-schatten: rgb(0 0 0/0.16);
+  --schatten-schachtel: drop-shadow(0 6px 12px rgb(47 43 60/0.28));
 
   /* auf dem Handy ist alles groß genug für den Finger */
   @media (max-width: 700px) {

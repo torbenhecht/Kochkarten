@@ -50,6 +50,7 @@
 /* Kreis oder Mini-Karten, mittig auf der Achse und auf der ersten Textzeile */
 .mk {
   flex: none;
+  overflow: visible; /* Ränder nicht abschneiden */
   width: calc(var(--b) * var(--e, 2px));
   height: calc(var(--h) * var(--e, 2px));
 }

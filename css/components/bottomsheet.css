@@ -7,7 +7,7 @@
   }
 
   dialog {
-    &:is(#editor, .auswahl) {
+    &.auswahl {
       width: 100%;
       max-width: 100%;
       max-height: calc(100dvh - var(--sp-3));
@@ -35,7 +35,7 @@
     }
 
     /* alle gleich hoch, damit beim Wechseln nichts springt */
-    &:is(#editor, .auswahl) {
+    &.auswahl {
       height: calc(100dvh - var(--sp-3));
     }
 

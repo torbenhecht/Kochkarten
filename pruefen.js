@@ -16,6 +16,18 @@ function pruefe(k) {
     breite: +k.breite ? Math.min(95, Math.max(30, +k.breite)) : 0, dreh: Math.min(180, Math.max(-180, +k.dreh || 0))
   };
 }
+/* Sets: Farben als #rrggbb. Kennungen von Karten bleiben auch stehen, wenn es die Karte gerade nicht gibt, dann passt es nach „Rückgängig“ wieder. */
+const SET_GRUND = '#1f2a52', SET_SCHRIFT = '#fbc250'; // Vorschlag beim Anlegen
+function pruefeSet(s) {
+  if (!s || typeof s !== 'object' || !String(s.name || '').trim()) return null;
+  const hex = (f, sonst) => /^#[0-9a-f]{6}$/i.test(f) ? f.toLowerCase() : sonst, bild = String(s.bild || '');
+  return {
+    id: typeof s.id === 'string' && /^set-[a-z0-9-]{1,40}$/.test(s.id) ? s.id : 'set-' + neueId(),
+    name: String(s.name).trim().slice(0, 40), text: String(s.text || '').trim().slice(0, 400), titel: !!s.titel,
+    bild: /^(data:image\/(png|webp|jpeg);base64,|bilder\/[\w.-]+$)/.test(bild) ? bild : '', grund: hex(s.grund, SET_GRUND), schrift: hex(s.schrift, SET_SCHRIFT),
+    karten: (Array.isArray(s.karten) ? s.karten : []).filter((id, i, l) => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id) && l.indexOf(id) === i)
+  };
+}
 /* Zutaten liegen je Gruppe vor. Ältere Karten und Sicherungen haben nur einen Text, der wird hier einsortiert. */
 const ERKENNEN = [
   ['vorrat', /tomatenmark|sugo|passiert|gehackte tomaten|kokosmilch|erdnussbutter|\bdosen?\b|kichererbsen|linsen|bohnen|zucker(?!schote)|honig|senf|ketchup|mayo|sojaso|backpulver|natron|hefe|vanille|schokolade|kakao|nüsse|mandeln|kerne|kapern|oliven(?!öl)|tofu/],

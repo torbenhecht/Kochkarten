@@ -1,0 +1,72 @@
+/* Schritte beim Anlegen: Nummern mit Linie dazwischen, erledigte mit Haken */
+
+.stepper {
+  display: flex;
+  width: min(100%, 640px);
+  margin: 0 auto var(--sp-4);
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    flex: 1;
+    display: grid;
+    justify-items: center;
+
+    /* Linie zum vorigen Schritt */
+    + li::before {
+      content: "";
+      position: absolute;
+      top: calc(var(--sp-05) + var(--hoehe-klein) / 2 - 1px);
+      right: calc(50% + var(--hoehe-klein) / 2 + var(--sp-1));
+      left: calc(-50% + var(--hoehe-klein) / 2 + var(--sp-1));
+      height: 2px;
+      background: var(--rand);
+    }
+
+    &.fertig + li::before {
+      background: var(--on);
+    }
+  }
+
+  button {
+    display: grid;
+    justify-items: center;
+    gap: var(--sp-05);
+    padding: var(--sp-05) var(--sp-1);
+    border: 0;
+    border-radius: var(--radius-s);
+    background: none;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover .nr {
+      border-color: var(--on);
+    }
+  }
+
+  .nr {
+    display: grid;
+    place-items: center;
+    width: var(--hoehe-klein);
+    height: var(--hoehe-klein);
+    border: 2px solid var(--rand);
+    border-radius: var(--radius-rund);
+    background: var(--hell);
+
+    svg {
+      width: 22px;
+    }
+  }
+
+  .fertig .nr {
+    border-color: var(--on);
+    background: var(--gelb);
+  }
+
+  [aria-current] .nr {
+    border-color: var(--on);
+    background: var(--on);
+    color: var(--auf-dunkel);
+  }
+}

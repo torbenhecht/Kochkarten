@@ -16,21 +16,6 @@ dialog {
   }
 }
 
-/* Der Editor ist immer gleich hoch, die Knöpfe stehen ganz unten */
-#editor {
-  height: var(--hoehe-dialog);
-}
-
-#editor form {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-#editor .ed-fuss {
-  margin-top: auto;
-}
-
 .ed-kopf {
   display: flex;
   justify-content: space-between;
@@ -91,5 +76,32 @@ dialog {
 
   h2 {
     font-size: var(--fs-titel-m);
+  }
+}
+
+/* kurze Rückfrage, z. B. beim Abbrechen */
+.frage {
+  width: min(460px, calc(100vw - var(--sp-4)));
+  padding: var(--sp-3);
+
+  &[open] {
+    display: grid;
+    gap: var(--sp-2);
+  }
+
+  h2 {
+    font-size: var(--fs-titel-m);
+  }
+
+  .reihe {
+    justify-content: end;
+    margin-top: var(--sp-1);
+  }
+
+  .btn {
+    @media (max-width: 700px) {
+      flex: 1 1 auto;
+      padding-inline: var(--sp-2);
+    }
   }
 }
