@@ -3,7 +3,7 @@
 .einstellungen {
   display: grid;
   grid-template-columns: calc(var(--seitenrand) + 200px + var(--sp-3)) minmax(0, 1fr);
-  min-height: calc(100dvh - var(--hoehe-kopf)); /* Fenster ohne Kopfzeile */
+  min-height: calc(100dvh - var(--hoehe-oben)); /* Fenster ohne Kopfzeile */
   padding: 0;
   background: var(--gelb); /* Kopfzeile und Seitenleiste sind eine Fläche */
 
@@ -34,7 +34,7 @@
 /* Seitenleiste, auf schmalen Bildschirmen eine Zeile über der Liste */
 .k-nav {
   position: sticky;
-  top: var(--hoehe-kopf);
+  top: var(--hoehe-oben);
   display: grid;
   align-self: start;
   gap: var(--sp-05);
@@ -162,8 +162,8 @@
 
 .k-rechts {
   position: sticky;
-  top: calc(var(--hoehe-kopf) + var(--sp-2));
-  max-height: calc(100dvh - var(--hoehe-kopf) - var(--sp-4));
+  top: calc(var(--hoehe-oben) + var(--sp-2));
+  max-height: calc(100dvh - var(--hoehe-oben) - var(--sp-4));
   overflow: auto;
   border-radius: var(--radius-m);
   background: var(--hell);

@@ -3,7 +3,7 @@
 .rezept {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--hoehe-kopf)); /* Fenster ohne Kopfzeile */
+  min-height: calc(100dvh - var(--hoehe-oben)); /* Fenster ohne Kopfzeile */
   --fuss-grund: var(--bg);
   background: var(--bg);
   color: var(--ink);
@@ -79,7 +79,7 @@
 
 @keyframes fensterrand {
   from {
-    top: calc(100dvh - var(--hoehe-kopf) - var(--sp-2));
+    top: calc(100dvh - var(--hoehe-oben) - var(--sp-2));
   }
   to {
     top: calc(100% - var(--sp-2));

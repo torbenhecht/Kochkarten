@@ -1,0 +1,71 @@
+/* App vom Home-Bildschirm (iPhone, iPad): Die Seite geht dort unter Statusleiste und Home-Balken durch. start.js setzt die Klasse. */
+
+html.app {
+  --oben: env(safe-area-inset-top, 0px);
+  --unten: env(safe-area-inset-bottom, 0px);
+  min-height: min(
+    100lvh,
+    calc(100% + var(--oben))
+  ); /* sonst ist das Fenster bei kurzen Seiten zu niedrig (WebKit 301108) */
+
+  /* alte Statusleiste: die Seite ragt um deren Höhe unten aus dem Bild */
+  &.app-versetzt {
+    --unten: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body {
+    padding-top: var(--oben);
+
+    /* dunkler Streifen hinter der Uhr, ihre Schrift ist immer weiß */
+    &::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 6;
+      height: var(--oben);
+      background: var(--on);
+    }
+  }
+
+  .kopf {
+    top: var(--oben);
+  }
+
+  /* Knöpfe unten über dem Home-Balken */
+  .ed-fuss {
+    padding-bottom: max(var(--sp-2), var(--unten));
+  }
+
+  .ende,
+  .setseite:not(:has(.ed-fuss)) .r-in {
+    padding-bottom: calc(var(--sp-2) + var(--unten));
+  }
+
+  #toast {
+    margin-bottom: var(--unten);
+  }
+
+  /* der Streifen hinter Safaris Adressleiste entfällt hier */
+  :is(.rezept, .wizard)::after {
+    display: none;
+  }
+
+  @media (max-width: 700px) {
+    dialog.auswahl {
+      height: calc(100dvh - var(--sp-3) - var(--oben));
+      max-height: calc(100dvh - var(--sp-3) - var(--oben));
+    }
+  }
+
+  @media print {
+    min-height: 0;
+
+    body {
+      padding: 0;
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+}

@@ -36,7 +36,13 @@
   --sp-10: 80px;
 
   /* Seitenränder, wachsen mit der Bildschirmbreite */
-  --seitenrand: max(5vw, var(--sp-2), calc((100vw - 1240px) / 2)); /* links und rechts auf jeder Seite */
+  --seitenrand: max(
+    5vw,
+    var(--sp-2),
+    calc((100vw - 1240px) / 2),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  ); /* links und rechts auf jeder Seite */
   --rand-editor: clamp(var(--sp-2), 2.5vw, var(--sp-3));
   --karte-rand: calc(12 * var(--k)); /* Innenabstand der Rezeptkarte, 12px in Figma */
 
@@ -51,6 +57,9 @@
   --hoehe: 48px;
   --hoehe-klein: 40px;
   --hoehe-kopf: 80px; /* feste Kopfzeile */
+  --oben: 0px; /* Statusleiste und Home-Balken in der App vom Home-Bildschirm, siehe css/bereiche/app.css */
+  --unten: 0px;
+  --hoehe-oben: calc(var(--hoehe-kopf) + var(--oben)); /* alles, was oben fest steht */
 
   /* Zeitbalken im Kartendialog: Länge einer Minute, 10 Minuten = 32px */
   --zeit-minute: 3.2px;

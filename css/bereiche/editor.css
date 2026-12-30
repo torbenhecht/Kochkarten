@@ -6,7 +6,7 @@
   form {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--hoehe-kopf)); /* Fenster ohne Kopfzeile */
+    min-height: calc(100dvh - var(--hoehe-oben)); /* Fenster ohne Kopfzeile */
   }
 
   /* bleibt beim Scrollen am unteren Rand */
@@ -45,7 +45,7 @@
 /* bleibt beim Scrollen stehen und passt immer ganz ins Fenster */
 .vorschau {
   position: sticky;
-  top: calc(var(--hoehe-kopf) + var(--sp-3));
+  top: calc(var(--hoehe-oben) + var(--sp-3));
   align-self: start;
   justify-self: center;
   width: 100%;

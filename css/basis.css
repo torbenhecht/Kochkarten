@@ -15,7 +15,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: var(--hoehe-kopf); /* Sprungziele nicht unter der Kopfzeile verstecken */
+  scroll-padding-top: var(--hoehe-oben); /* Sprungziele nicht unter der Kopfzeile verstecken */
 
   @media (prefers-reduced-motion: reduce) {
     scroll-behavior: auto;

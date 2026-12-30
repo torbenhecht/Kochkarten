@@ -1,7 +1,7 @@
 /* Impressum und Datenschutz, dazu die Links am Ende jeder öffentlichen Seite */
 
 .textseite {
-  min-height: calc(100dvh - var(--hoehe-kopf) - var(--sp-10));
+  min-height: calc(100dvh - var(--hoehe-oben) - var(--sp-10));
   padding-top: var(--sp-5);
 
   > * {
