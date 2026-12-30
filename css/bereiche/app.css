@@ -1,4 +1,5 @@
-/* App vom Home-Bildschirm (iPhone, iPad): Die Seite geht dort unter Statusleiste und Home-Balken durch. start.js setzt die Klasse. */
+/* App vom Home-Bildschirm (iPhone, iPad): Abstand zum Home-Balken. start.js setzt die Klasse.
+   Die Statusleiste übernimmt die Farbe der Kopfzeile. Dafür muss .kopf oben kleben, volle Breite und eine deckende Farbe haben. */
 
 html.app {
   --oben: env(safe-area-inset-top, 0px);
@@ -8,27 +9,15 @@ html.app {
     calc(100% + var(--oben))
   ); /* sonst ist das Fenster bei kurzen Seiten zu niedrig (WebKit 301108) */
 
-  /* alte Statusleiste: die Seite ragt um deren Höhe unten aus dem Bild */
+  /* Fenster um die Statusleiste zu hoch: die Seite ragt unten aus dem Bild */
   &.app-versetzt {
     --unten: calc(62px + env(safe-area-inset-bottom, 0px));
   }
 
-  body {
-    padding-top: var(--oben);
-
-    /* dunkler Streifen hinter der Uhr, ihre Schrift ist immer weiß */
-    &::before {
-      content: "";
-      position: fixed;
-      inset: 0 0 auto;
-      z-index: 6;
-      height: var(--oben);
-      background: var(--on);
-    }
-  }
-
+  /* Wer die App bis zum 30.12.2026 hinzugefügt hat, dem geht die Seite noch unter der Uhr durch: Dort reicht die Kopfzeile bis ganz nach oben */
   .kopf {
-    top: var(--oben);
+    height: var(--hoehe-oben);
+    padding-top: var(--oben);
   }
 
   /* Knöpfe unten über dem Home-Balken */
@@ -59,13 +48,5 @@ html.app {
 
   @media print {
     min-height: 0;
-
-    body {
-      padding: 0;
-
-      &::before {
-        display: none;
-      }
-    }
   }
 }
