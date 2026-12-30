@@ -11,9 +11,9 @@ function pruefe(k) {
     name: String(k.name).trim().slice(0, 40), sub: String(k.sub || '').trim().slice(0, 40),
     cat: Object.hasOwn(ARTEN, k.cat) ? k.cat : 'haupt', t: zahl(k.t), x: zahl(k.x), p: Math.min(99, zahl(k.p)),
     sym: Object.hasOwn(SYMBOLE, k.sym) ? k.sym : '', ern: ernaehrung(k),
-    ing: pruefeZutaten(k.ing), steps: String(k.steps || ''),
+    ing: pruefeZutaten(k.ing), steps: String(k.steps || ''), info: String(k.info || ''),
     bild: /^(data:image\/(png|webp|jpeg);base64,|bilder\/[\w.-]+$)/.test(bild) ? bild : '',
-    breite: Math.min(95, Math.max(30, +k.breite || 80)), dreh: Math.min(180, Math.max(-180, +k.dreh || 0))
+    breite: +k.breite ? Math.min(95, Math.max(30, +k.breite)) : 0, dreh: Math.min(180, Math.max(-180, +k.dreh || 0))
   };
 }
 /* Zutaten liegen je Gruppe vor. Ältere Karten und Sicherungen haben nur einen Text, der wird hier einsortiert. */

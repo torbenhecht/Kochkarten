@@ -42,13 +42,13 @@ maleVerwaltung = () => {
 let liste = [], gewaehlt = null; // Zutaten im Editor und die im Fenster gewählte
 let entwurf = null, original = '', seite = 1; // seite: 1 = Basisdaten, 2 = Zutaten, 3 = Schritte
 const FELDER = { 'f-name': 'name', 'f-sub': 'sub', 'f-t': 't', 'f-x': 'x', 'f-p': 'p', 'f-sym': 'sym' };
-const leereKarte = cat => ({ name: '', sub: '', cat: cat || 'haupt', t: '', x: '', p: '', sym: '', ern: [], ing: {}, steps: '', bild: '', breite: 80 });
+const leereKarte = cat => ({ name: '', sub: '', cat: cat || 'haupt', t: '', x: '', p: '', sym: '', ern: [], ing: {}, steps: '', info: '', bild: '', breite: 0 });
 function bearbeite(k, titel, start) {
-  entwurf = { ...structuredClone(k), ern: ernaehrung(k) }; original = start ?? JSON.stringify(entwurf);
+  entwurf = { ...structuredClone(k), ern: ernaehrung(k), info: k.info || '' }; original = start ?? JSON.stringify(entwurf);
   $('#ed-titel').textContent = titel || 'Karte anlegen'; $('#f-fehler').textContent = '';
   for (const [id, f] of Object.entries(FELDER)) $('#' + id).value = entwurf[f] || '';
   liste = leseListe(entwurf.ing); maleListe();
-  schritte = zeilen(entwurf.steps); sRest = ''; maleSchritte();
+  schritte = [...zeilen(entwurf.steps), ...zeilen(entwurf.info).map(z => INFO + z)]; sRest = ''; maleSchritte();
   if (!$('#editor').open) $('#editor').showModal();
   zeigeSeite(1);
 }
@@ -95,8 +95,8 @@ $('#editor').addEventListener('close', () => {
   if (!entwurf) return; const e = entwurf, s = original, t = $('#ed-titel').textContent; entwurf = null;
   if (JSON.stringify(e) !== s) melde('Änderungen verworfen', 'Zurückholen', () => bearbeite(e, t, s));
 });
-/* Eigene Bilder: höchstens 700 Pixel groß und als WebP gespeichert, damit viele Karten in den Speicher passen */
-const BILD_MAX = 700, BILD_ZEICHEN = 200000; // 200.000 Zeichen sind etwa 150 KB
+/* Eigene Bilder: höchstens 824 Pixel breit und als WebP gespeichert, damit viele Karten in den Speicher passen */
+const BILD_MAX = 824, BILD_ZEICHEN = 200000; // 200.000 Zeichen sind etwa 150 KB
 let webpLader;
 const ladeWebp = () => webpLader ||= new Promise((gut, schlecht) => { // nur für Browser wie Safari, die selbst kein WebP schreiben
   const s = document.createElement('script'); s.src = 'bibliothek/webp.js'; s.onload = gut; s.onerror = () => { webpLader = null; s.remove(); schlecht(); };
@@ -125,7 +125,7 @@ async function nimmBild(datei) {
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height);
     const bild = await alsWebp(c).catch(() => c.toDataURL('image/png')); // zur Not ohne WebP
     if (!entwurf || entwurf !== karte) return; // Editor inzwischen geschlossen
-    entwurf.bild = bild; entwurf.breite = 82; entwurf.dreh = 0; $('#f-fehler').textContent = ''; maleEntwurf();
+    entwurf.bild = bild; entwurf.breite = 0; /* 0: das Bild ist genau der Rahmen um den Kreis */ entwurf.dreh = 0; $('#f-fehler').textContent = ''; maleEntwurf();
   } catch { $('#f-fehler').textContent = 'Dieses Bild lässt sich nicht öffnen. Nimm eine PNG-, JPG- oder WebP-Datei.'; $('#f-fehler').scrollIntoView({ block: 'center' }); }
   finally { URL.revokeObjectURL(url); }
 }
@@ -268,13 +268,21 @@ $('#f-zutaten').addEventListener('change', e => { const m = e.target.id.match(/^
 $('#f-zutaten').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); } });
 
 /* ---------- Schritte: Liste im Editor, Fenster für Text oder andere Karten ---------- */
-let schritte = [], sSchritt = null, sRest = ''; // sSchritt: { i, art, text, karten }; sRest: nicht gespeicherter Text
-const ohneKlammern = t => t.replace(/[\[\]]/g, '');
+/* Infotexte stehen in derselben Liste, immer nach den Schritten. INFO am Anfang der Zeile kennzeichnet sie, gespeichert werden sie getrennt. */
+const INFO = '\u2139', istInfo = z => z.startsWith(INFO);
+const INFOZEICHEN = '<svg class="mk" viewBox="0 0 10 10" style="--b:10;--h:10" aria-hidden="true"><circle cx="5" cy="5" r="4.4" fill="none" stroke="currentColor"/><path d="M5 4.6v2.7M5 2.8v.1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
+let schritte = [], sSchritt = null, sRest = '', sRestArt = 'text'; // sSchritt: { i, art, text, karten }; sRest: nicht gespeicherter Text
+const ohneKlammern = t => t.replace(/[\[\]\u2139]/g, '');
 const linkZiele = z => [...z.matchAll(/\[([^\]]+)\]/g)].map(m => nachName(m[1])).filter((v, i, l) => v && v.id !== entwurf?.id && l.indexOf(v) === i);
 const kartenSatz = l => l.length ? (l.length > 1 ? l.slice(0, -1).map(k => k.name).join(', ') + ' und ' : '') + l.at(-1).name + ' zubereiten.' : '';
-function schreibeSchritte() { entwurf.steps = schritte.join('\n'); maleSchritte(); maleEntwurf(); }
+function schreibeSchritte() {
+  const infos = schritte.filter(istInfo), nur = schritte.filter(z => !istInfo(z)); schritte = [...nur, ...infos];
+  entwurf.steps = nur.join('\n'); entwurf.info = infos.map(ohneKlammern).join('\n');
+  maleSchritte(); maleEntwurf();
+}
 function maleSchritte() {
-  $('#f-schritte').innerHTML = schritte.length ? schritte.map((z, i) => `<li ${farbe(entwurf.cat)}>${zeichen(linkZiele(z))}<button type="button" class="s-text" data-sbearbeiten="${i}" aria-label="Schritt ${i + 1} bearbeiten: ${esc(ohneKlammern(z))}"><span>${esc(z).replace(/\[([^\]]+)\]/g, '<b>$1</b>')}</span></button><span class="s-knoepfe"><button type="button" class="zu" id="s-hoch-${i}" data-shoch="${i}" aria-label="Schritt ${i + 1} nach oben"${i ? '' : ' disabled'}>↑</button><button type="button" class="zu" id="s-runter-${i}" data-srunter="${i}" aria-label="Schritt ${i + 1} nach unten"${i < schritte.length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="zu" data-sweg="${i}" aria-label="Schritt ${i + 1} entfernen">${KREUZ}</button></span></li>`).join('') : '<li class="s-leer">Noch keine Schritte auf der Karte.</li>';
+  const erste = schritte.findIndex(istInfo), wort = i => istInfo(schritte[i]) ? `Info ${i - erste + 1}` : `Schritt ${i + 1}`, passt = (i, j) => j in schritte && istInfo(schritte[i]) === istInfo(schritte[j]);
+  $('#f-schritte').innerHTML = schritte.length ? schritte.map((z, i) => `<li ${farbe(entwurf.cat)}>${istInfo(z) ? INFOZEICHEN : zeichen(linkZiele(z))}<button type="button" class="s-text" data-sbearbeiten="${i}" aria-label="${wort(i)} bearbeiten: ${esc(ohneKlammern(z))}"><span>${esc(z.replace(INFO, '')).replace(/\[([^\]]+)\]/g, '<b>$1</b>')}</span></button><span class="s-knoepfe"><button type="button" class="zu" id="s-hoch-${i}" data-shoch="${i}" aria-label="${wort(i)} nach oben"${passt(i, i - 1) ? '' : ' disabled'}>↑</button><button type="button" class="zu" id="s-runter-${i}" data-srunter="${i}" aria-label="${wort(i)} nach unten"${passt(i, i + 1) ? '' : ' disabled'}>↓</button><button type="button" class="zu" data-sweg="${i}" aria-label="${wort(i)} entfernen">${KREUZ}</button></span></li>`).join('') : '<li class="s-leer">Noch keine Schritte auf der Karte.</li>';
 }
 function tausche(i, um) {
   const j = i + um; [schritte[i], schritte[j]] = [schritte[j], schritte[i]]; schreibeSchritte();
@@ -282,19 +290,19 @@ function tausche(i, um) {
 }
 function oeffneSchritt(i = -1, meldung = '') {
   const z = i < 0 ? '' : schritte[i], karten = linkZiele(z);
-  sSchritt = { i, art: karten.length ? 'karten' : 'text', text: i < 0 ? sRest : ohneKlammern(z), karten, auto: false };
-  $('#s-titel').textContent = i < 0 ? 'Schritt hinzufügen' : 'Schritt bearbeiten';
+  sSchritt = { i, art: i < 0 ? sRest ? sRestArt : 'text' : istInfo(z) ? 'info' : karten.length ? 'karten' : 'text', text: i < 0 ? sRest : ohneKlammern(z), karten, auto: false };
+  $('#s-titel').textContent = i < 0 ? 'Schritt hinzufügen' : istInfo(z) ? 'Info bearbeiten' : 'Schritt bearbeiten';
   $('#s-meldung').textContent = meldung; $('#s-suche').value = '';
   $('#s-weiter').hidden = i >= 0; $('#s-fertig').textContent = i < 0 ? 'Hinzufügen' : 'Übernehmen';
   if (!$('#schrittwahl').open) $('#schrittwahl').showModal();
   maleSchrittwahl(); $('#s-inhalt').scrollTop = 0; $('#s-text').focus();
 }
 function maleSchrittwahl() {
-  const mitKarten = sSchritt.art === 'karten';
-  for (const a of ['text', 'karten']) $('#s-art-' + a).setAttribute('aria-pressed', sSchritt.art === a);
+  const mitKarten = sSchritt.art === 'karten', info = sSchritt.art === 'info';
+  for (const a of ['text', 'karten', 'info']) $('#s-art-' + a).setAttribute('aria-pressed', sSchritt.art === a);
   $('#s-karten').hidden = !mitKarten;
-  $('#s-label').textContent = mitKarten ? 'Text auf der Karte' : 'Was ist zu tun?';
-  $('#s-hilfe').textContent = mitKarten ? 'Du kannst den Text anpassen, zum Beispiel „Währenddessen die Béchamel Sauce zubereiten.“' : sSchritt.i < 0 ? 'Jede neue Zeile wird ein eigener Schritt.' : '';
+  $('#s-label').textContent = mitKarten ? 'Text auf der Karte' : info ? 'Was ist gut zu wissen?' : 'Was ist zu tun?';
+  $('#s-hilfe').textContent = mitKarten ? 'Du kannst den Text anpassen, zum Beispiel „Währenddessen die Béchamel Sauce zubereiten.“' : info ? 'Steht unter den Schritten, zum Beispiel wie lange sich das Gericht hält.' : sSchritt.i < 0 ? 'Jede neue Zeile wird ein eigener Schritt.' : '';
   if ($('#s-text').value !== sSchritt.text) $('#s-text').value = sSchritt.text;
   const q = $('#s-suche').value.trim().toLowerCase(), l = alle().filter(k => k.id !== entwurf.id && (!q || (k.name + ' ' + k.sub).toLowerCase().includes(q)));
   $('#s-treffer').innerHTML = l.length ? l.map(k => `<button type="button" class="chip" id="sk-${esc(k.id)}" data-skarte="${esc(k.id)}" ${farbe(k.cat)} aria-pressed="${sSchritt.karten.includes(k)}">${zeichen([k])}${esc(k.name)}</button>`).join('') : '<p>Keine passende Karte.</p>';
@@ -316,13 +324,13 @@ function verknuepfe(text, karten) { // Kartennamen im Text zu Verweisen machen, 
   return t.replace(/\u0001(\d+)\u0002/g, (_, n) => `[${marke[n]}]`);
 }
 function nimmSchritt(noch) {
-  const s = sSchritt, mitKarten = s.art === 'karten', l = zeilen(ohneKlammern(s.text));
+  const s = sSchritt, mitKarten = s.art === 'karten', info = s.art === 'info', l = zeilen(ohneKlammern(s.text));
   if (mitKarten && !s.karten.length) { $('#s-meldung').textContent = 'Wähle mindestens eine Karte aus.'; return; }
-  if (!mitKarten && !l.length) { $('#s-meldung').textContent = 'Schreib, was in diesem Schritt zu tun ist.'; $('#s-text').focus(); return; }
-  const neu = mitKarten ? [verknuepfe(l.join(' '), s.karten)] : l;
+  if (!mitKarten && !l.length) { $('#s-meldung').textContent = info ? 'Schreib einen Infotext.' : 'Schreib, was in diesem Schritt zu tun ist.'; $('#s-text').focus(); return; }
+  const neu = mitKarten ? [verknuepfe(l.join(' '), s.karten)] : info ? l.map(z => INFO + z) : l;
   if (s.i < 0) schritte.push(...neu); else schritte.splice(s.i, 1, ...neu);
   sRest = ''; sSchritt = null; schreibeSchritte();
-  if (noch) oeffneSchritt(-1, neu.length > 1 ? `${neu.length} Schritte hinzugefügt` : 'Schritt hinzugefügt'); else $('#schrittwahl').close();
+  if (noch) oeffneSchritt(-1, info ? 'Info hinzugefügt' : neu.length > 1 ? `${neu.length} Schritte hinzugefügt` : 'Schritt hinzugefügt'); else $('#schrittwahl').close();
 }
 $('#sform').addEventListener('submit', e => { e.preventDefault(); if (e.submitter?.id !== 's-weiter' && document.activeElement?.id === 's-suche') return; nimmSchritt(e.submitter?.id === 's-weiter'); });
 $('#sform').addEventListener('input', e => {
@@ -334,7 +342,7 @@ $('#sform').addEventListener('click', e => {
   if (b.dataset.sart) { sSchritt.art = b.dataset.sart; $('#s-meldung').textContent = ''; maleSchrittwahl(); }
   else if (b.dataset.skarte) waehleKarte(b.dataset.skarte);
 });
-$('#schrittwahl').addEventListener('close', () => { if (sSchritt && sSchritt.i < 0) sRest = sSchritt.art === 'text' ? sSchritt.text : ''; sSchritt = null; });
+$('#schrittwahl').addEventListener('close', () => { if (sSchritt && sSchritt.i < 0) { sRest = sSchritt.art === 'karten' ? '' : sSchritt.text; sRestArt = sSchritt.art; } sSchritt = null; });
 $('#f-schritte').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.sbearbeiten) oeffneSchritt(+d.sbearbeiten);

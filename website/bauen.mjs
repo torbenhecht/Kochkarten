@@ -63,7 +63,8 @@ tu('geaendert = FERTIG; geloescht = KARTEN.map(k => k.id).filter(id => !FERTIG.s
 
 /* ---------- Dateien für alle Seiten ---------- */
 cpSync(join(WURZEL, 'schriften'), join(ZIEL, 'schriften'), { recursive: true });
-cpSync(join(WURZEL, 'bilder/symbol.svg'), join(ZIEL, 'bilder/symbol.svg'));
+for (const b of ['symbol.svg', 'app-symbol-180.png', 'app-symbol-512.png']) cpSync(join(WURZEL, 'bilder', b), join(ZIEL, 'bilder', b)); // app-symbol: für den Home-Bildschirm
+schreibe('app.webmanifest', JSON.stringify({ name: SEITE, start_url: './', display: 'browser', icons: [180, 512].map(n => ({ src: `bilder/app-symbol-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })) })); // Name und Symbol für Android
 for (const datei of ['basis.js', 'seite.js']) schreibe('js/' + datei, lies(datei));
 const css = [...lies('style.css').matchAll(/@import url\("([^"]+)"\)/g)].map(m => lies(m[1]).replace(/url\((["']?)(?:\.\.\/)+schriften/g, 'url($1../schriften')).join('\n');
 schreibe('css/kochkarten.css', css);
@@ -76,7 +77,7 @@ const vorlage = lies('index.html').replace(/<!-- nur bearbeiten -->[\s\S]*?<!-- 
 const nimm = (html, was) => html.replace(new RegExp(`<!-- ${was} -->[\\s\\S]*?<!-- /${was} -->\\n?`, 'g'), '');
 const ersetze = (html, alt, neu) => { if (html.split(alt).length !== 2) abbruch(`In index.html fehlt „${alt.slice(0, 60)}“ oder kommt mehrfach vor.`); return html.replace(alt, () => neu); };
 const benutzt = new Set(fertig.map(k => k.sym).filter(Boolean));
-const SCHUTZ = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'`;
+const SCHUTZ = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`;
 const rechtliches = pfad => `<nav class="rechtliches" aria-label="Rechtliches"><a href="${pfad}impressum/">Impressum</a><a href="${pfad}datenschutz/">Datenschutz</a></nav>`;
 /* schlicht: Textseite ohne Rezeptfarben, z. B. Impressum
    pfad: Weg von der Seite zurück zur Startseite; ort: Adresse der Seite, null = nicht für Suchmaschinen */
@@ -92,10 +93,12 @@ function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 
     adresse && `<link rel="canonical" href="${esc(adresse)}">`, `<meta property="og:site_name" content="${esc(SEITE)}">`, '<meta property="og:locale" content="de_DE">',
     `<meta property="og:type" content="${daten?.['@type'] === 'Recipe' ? 'article' : 'website'}">`, `<meta property="og:title" content="${esc(titel)}">`, `<meta property="og:description" content="${esc(text)}">`,
     adresse && `<meta property="og:url" content="${esc(adresse)}">`, BASIS && bild && `<meta property="og:image" content="${esc(`${BASIS}/${bild}`)}">`,
+    start && `<meta name="apple-mobile-web-app-title" content="${esc(SEITE)}">`, // Name unter dem Symbol
     daten && `<script type="application/ld+json">${alsJs(daten)}</script>`].filter(Boolean).join('\n');
   h = h.replace(/<!-- kopf -->[\s\S]*?<!-- \/kopf -->/, () => kopf);
   h = ersetze(h, '<html lang="de">', `<html lang="de" data-pfad="${esc(pfad)}">`);
   h = ersetze(h, 'href="bilder/symbol.svg"', `href="${pfad}bilder/symbol.svg"`);
+  h = ersetze(h, 'href="bilder/app-symbol-180.png">', `href="${pfad}bilder/app-symbol-180.png">\n<link rel="manifest" href="${pfad}app.webmanifest">`);
   h = ersetze(h, 'href="style.css"', `href="${pfad}css/kochkarten.css"`);
   h = ersetze(h, 'id="logo" href="#"', `id="logo" href="${pfad || './'}"`);
   if (!start) {
@@ -122,11 +125,11 @@ schreibe('index.html', start);
 const DIAET = { vegan: 'VeganDiet', vegetarisch: 'VegetarianDiet', glutenfrei: 'GlutenFreeDiet', halal: 'HalalDiet', koscher: 'KosherDiet' }; // was Google kennt, nach Namen
 for (const k of fertig) {
   welt.K = k;
-  const { zutaten, weisen, art } = tu(`({ zutaten: Object.keys(GRUPPEN).flatMap(g => zeilen(K.ing[g])), weisen: ernaehrung(K), art: ARTEN[K.cat] })`);
+  const { zutaten, alle, weisen, art } = tu(`({ zutaten: Object.keys(GRUPPEN).flatMap(g => zeilen(K.ing[g])), alle: mitZutaten(K).length ? zutatenListe(K, { mit: mitZutaten(K).map(v => v.id) }).map(alsText) : null, weisen: ernaehrung(K), art: ARTEN[K.cat] })`);
   const diaeten = weisen.map(e => DIAET[auswahl.ERNAEHRUNG[e].name.toLowerCase()]).filter(Boolean);
   const schritte = zeilen(k.steps).map(z => z.replace(/\[([^\]]+)\]/g, '$1')), voll = ganzerName(k);
   const namen = tu('leseListe(K.ing).map(z => z.p)');
-  const zeit = [k.t && `${dauer(k.t).join(' ')} Kochzeit`, k.x && `${dauer(k.x).join(' ')} Wartezeit`].filter(Boolean).join(', ');
+  const zeit = [k.t && `${dauer(k.t).join(' ')} Zubereitungszeit`, k.x && `${dauer(k.x).join(' ')} Wartezeit`].filter(Boolean).join(', ');
   let text = `${voll}${zeit ? ': ' + zeit : ''}.`;
   if (namen.length) { let mit = ''; for (const n of namen) { const mehr = mit ? `${mit}, ${n}` : n; if ((text + ' Mit ' + mehr + '.').length > 155) break; mit = mehr; } if (mit) text += ` Mit ${mit}.`; }
   const daten = {
@@ -135,7 +138,8 @@ for (const k of fertig) {
     recipeCategory: art, ...(k.t + k.x > 0 && { totalTime: `PT${k.t + k.x}M` }), ...(k.p > 0 && { recipeYield: `${k.p} ${k.p === 1 ? 'Person' : 'Personen'}` }),
     ...(weisen.length && { keywords: weisen.map(e => auswahl.ERNAEHRUNG[e].name).join(', ') }),
     ...(diaeten.length && { suitableForDiet: diaeten.map(d => 'https://schema.org/' + d) }),
-    recipeIngredient: zutaten, recipeInstructions: schritte.map(t => ({ '@type': 'HowToStep', text: t }))
+    recipeIngredient: alle || zutaten, // wie auf der Seite: mit den Zutaten verknüpfter Karten
+    recipeInstructions: schritte.map(t => ({ '@type': 'HowToStep', text: t }))
   };
   schreibe(k.url + 'index.html', seite({ pfad: '../../', ort: k.url, titel: `${voll} – ${SEITE}`, text, bild: k.bild, daten, inhalt: mitPfad('../../', `rezeptSeite(K, '', ${JSON.stringify(rechtliches('../../'))})`), art: k.cat, kennung: k.id }));
 }

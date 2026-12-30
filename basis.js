@@ -59,13 +59,15 @@ function zeitbalken(k, jeZeile = ZEILE) {
   return `<span class="zeitbalken${zeilen.length > ZEILEN ? ' laenger' : ''}" aria-hidden="true">${zeilen.slice(0, ZEILEN).map((z, i, l) => `<span class="zeile${i < l.length - 1 || !frei ? ' voll' : ''}">${z}</span>`).join('')}</span>`;
 }
 const dauer = min => min < 100 ? [min, 'Min'] : [Math.floor(min / 60) + (min % 60 ? ':' + String(min % 60).padStart(2, '0') : ''), 'Std'];
+/* Ohne breite ist das Bild genau der Rahmen um den organischen Kreis (206 x 198), mit breite liegt es frei darauf */
+const lage = (k, f) => k.breite ? `style="width:${k.breite * f}cqw;rotate:${k.dreh || 0}deg"` : 'class="rahmenbild"';
 function vorne(k) {
   const lang = Math.max(1, ...k.name.split(/[\s-]+/).map(w => w.length));
   const passt = (110 / lang).toFixed(2); // größte Schrift, bei der das längste Wort noch auf die Karte passt
-  const bild = k.bild ? `<img src="${esc(bildPfad(k))}" alt="" decoding="async" style="width:${k.breite || 80}cqw;rotate:${k.dreh || 0}deg">` : '';
+  const bild = k.bild ? `<img src="${esc(bildPfad(k))}" alt="" decoding="async" ${lage(k, 1)}>` : '';
   return `<span class="seite" ${farbe(k.cat)}>
 <svg class="fleck" viewBox="0 0 229 346" aria-hidden="true"><use href="#fleck1" fill="var(--main)"/><use href="#fleck2" fill="var(--bg)" opacity=".5"/></svg>
-<span class="essen">${bild}</span>
+<span class="essen${k.breite ? '' : ' rahmen'}">${bild}</span>
 <span class="zeit">${k.t ? `<span><b>${dauer(k.t)[0]}</b><span class="min">${dauer(k.t)[1]}</span></span>` : ''}${k.x ? `<span><span class="plus">+${dauer(k.x).join(' ')}</span></span>` : ''}</span>
 ${symbolBild(k.sym, `class="symbol" role="img" aria-label="${esc(SYMBOLE[k.sym])}"`)}
 <span class="name"><b style="--passt:${passt}cqw">${esc(k.name || 'Name')}</b>${k.sub ? `<i>${esc(k.sub)}</i>` : ''}</span>
@@ -105,13 +107,13 @@ const ernaehrungsWahl = () => '<option value="">Ernährung: alle</option>' + Obj
 function kartenTeile(k, wahl) { // Bausteine für Rezeptseite, Vorschau im Editor und A4-Blatt
   const bezug = (t, l) => l.length ? `<section class="d-bezug"><h2>${t}</h2><div class="chips">${l.map(a => `<a class="chip" href="${esc(link(a))}"><span ${farbe(a.cat)}>${zeichen([a])}</span>${esc(a.name)}</a>`).join('')}</div></section>` : '';
   const zutaten = zutatenHtml(k, wahl);
-  const zeiten = k.t || k.x ? `<section class="d-zeit">${zeitbalken(k)}<p>${k.t ? `<span class="aktiv"><b>${dauer(k.t).join(' ')}</b> Kochzeit</span>` : ''}${k.x ? `<span class="warten"><b>${dauer(k.x).join(' ')}</b> Wartezeit</span>` : ''}</p></section>` : '';
+  const zeiten = k.t || k.x ? `<section class="d-zeit">${zeitbalken(k)}<p>${k.t ? `<span class="aktiv"><b>${dauer(k.t).join(' ')}</b> Zubereitungszeit</span>` : ''}${k.x ? `<span class="warten"><b>${dauer(k.x).join(' ')}</b> Wartezeit</span>` : ''}</p></section>` : '';
   return {
     zeiten, zutaten, bezug,
 zutatenTitel: `<div class="z-kopf"><h2>Zutaten</h2>${k.p ? `<span class="personen">${PERSON}<span class="vh">für Personen: </span>${wahl?.personen || k.p}</span>` : ''}</div>`,
     art: tags(k),
-    bild: k.bild ? `<div class="d-bild"><div><svg viewBox="12 20 206 198" aria-hidden="true"><use href="#fleck1" fill="var(--main)"/><use href="#fleck2" fill="var(--bg)" opacity=".5"/></svg><img src="${esc(bildPfad(k))}" alt="${esc(ganzerName(k))}" style="width:${(k.breite || 80) * 1.11}cqw;rotate:${k.dreh || 0}deg"></div></div>` : '',
-    schritte: `<section class="d-schritte"><h2>Zubereitung</h2>${zeilen(k.steps).length ? zeitleiste(k) : '<p>Noch keine Schritte eingetragen.</p>'}</section>`
+    bild: k.bild ? `<div class="d-bild"><div><svg viewBox="12 20 206 198" aria-hidden="true"><use href="#fleck1" fill="var(--main)"/><use href="#fleck2" fill="var(--bg)" opacity=".5"/></svg><img src="${esc(bildPfad(k))}" alt="${esc(ganzerName(k))}" ${lage(k, 1.11)}></div></div>` : '',
+    schritte: `<section class="d-schritte"><h2>Zubereitung</h2>${zeilen(k.steps).length ? zeitleiste(k) : '<p>Noch keine Schritte eingetragen.</p>'}${zeilen(k.info || '').map(z => `<p class="info">${esc(z)}</p>`).join('')}</section>`
   };
 }
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#person"/></svg>';
@@ -121,12 +123,12 @@ function zutatenHtml(k, wahl = {}) { // unverändert genau so, wie sie auf der K
   const l = wahl.mit?.length || faktorFuer(k, wahl.personen) !== 1 ? zutatenListe(k, wahl) : null;
   return Object.entries(GRUPPEN).map(([g, name]) => { const t = l ? l.filter(z => z.g === g).map(alsText) : zeilen(k.ing[g]); return t.length ? `<ul aria-label="${esc(name)}">${t.map(zeile).join('')}</ul>` : ''; }).join('') + hinweis;
 }
-/* Zutatenfeld der Rezeptseite: Personen wählen und Zutaten verknüpfter Karten dazunehmen, die Mengen passen sich an (seite.js) */
+/* Zutatenfeld der Rezeptseite: Personen wählen und Zutaten verknüpfter Karten weglassen (am Anfang sind alle dabei), die Mengen passen sich an (seite.js) */
 const auchFuer = (v, an, id, daten) => `<label class="haken" for="${id}"><input type="checkbox" id="${id}" ${daten}="${esc(v.id)}"${an ? ' checked' : ''} autocomplete="off"><span ${farbe(v.cat)}>${zeichen([v])}</span>Auch Zutaten für ${esc(v.name)}</label>`;
 function zutatenFeld(k, wahl = {}) {
-  const { personen = k.p, mit = [] } = wahl, dazu = mitZutaten(k), zahlen = [...new Set([...Array(12).keys()].map(i => i + 1).concat(k.p, personen))].sort((a, b) => a - b);
+  const dazu = mitZutaten(k), { personen = k.p, mit = dazu.map(v => v.id) } = wahl, zahlen = [...new Set([...Array(12).keys()].map(i => i + 1).concat(k.p, personen))].sort((a, b) => a - b);
   const waehler = k.p ? `<label class="personen" for="r-personen">${PERSON}<span class="vh">Personen</span><select id="r-personen" autocomplete="off">${zahlen.map(n => `<option${n === personen ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : '';
-  return `<div class="z-kopf"><h2>Zutaten</h2>${waehler}</div>${dazu.length ? `<div class="z-dazu">${dazu.map(v => auchFuer(v, mit.includes(v.id), 'rk-' + esc(v.id), 'data-rkarte')).join('')}</div>` : ''}${zutatenHtml(k, wahl)}<button class="btn dunkel" type="button" data-einkauf="${esc(k.id)}">Auf die Einkaufsliste</button>`;
+  return `<div class="z-kopf"><h2>Zutaten</h2>${waehler}</div>${dazu.length ? `<div class="z-dazu">${dazu.map(v => auchFuer(v, mit.includes(v.id), 'rk-' + esc(v.id), 'data-rkarte')).join('')}</div>` : ''}${zutatenHtml(k, { personen, mit })}<button class="btn dunkel" type="button" data-einkauf="${esc(k.id)}">Auf die Einkaufsliste</button>`;
 }
 /* Die ganze Seite eines Rezepts. knoepfe: zusätzliche Knöpfe in der Fußzeile, nur in der Bearbeitungsfassung; ende: Links zu Impressum und Datenschutz, nur öffentlich */
 function rezeptSeite(k, knoepfe = '', ende = '') {

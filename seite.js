@@ -3,14 +3,14 @@
 
 /* Das gerade geöffnete Rezept, falls eins offen ist */
 const aktuell = () => { const r = $('#rezept'); return r && !r.hidden ? finde(r.dataset.id) : undefined; };
-/* Auswahl im Zutatenfeld. Sie gilt für das geöffnete Rezept, auch auf der Einkaufsliste und beim Drucken. */
+/* Auswahl im Zutatenfeld, am Anfang mit den Zutaten aller verknüpften Karten. Sie gilt für das geöffnete Rezept, auch auf der Einkaufsliste und beim Drucken. */
 let wahl = {};
-const wahlFuer = k => wahl.id === k.id ? wahl : (wahl = { id: k.id, personen: k.p, mit: [], gewaehlt: false });
+const wahlFuer = k => wahl.id === k.id ? wahl : (wahl = { id: k.id, personen: k.p, mit: mitZutaten(k).map(v => v.id) });
 document.addEventListener('change', e => {
   const k = aktuell(), t = e.target; if (!k || !t.closest('#rezept .d-zutaten')) return;
   const w = wahlFuer(k);
   if (t.id === 'r-personen') w.personen = +t.value;
-  else if (t.dataset.rkarte) { w.mit = t.checked ? [...w.mit, t.dataset.rkarte] : w.mit.filter(id => id !== t.dataset.rkarte); w.gewaehlt = true; }
+  else if (t.dataset.rkarte) { w.mit = t.checked ? [...w.mit, t.dataset.rkarte] : w.mit.filter(id => id !== t.dataset.rkarte); }
   $('#rezept .d-zutaten').innerHTML = zutatenFeld(k, w); $('#' + CSS.escape(t.id)).focus();
 });
 let maleVerwaltung = () => { }; // die Bearbeitungsfassung ergänzt hier Speicherhinweis und Knöpfe
@@ -140,8 +140,8 @@ let einkauf = null; // weg: abgewählte Zutaten. Am Anfang alle, die als „imme
 const mengeText = z => z.m ? [z.m, EINHEITEN[z.e][wert(z.m) <= 1 ? 0 : 1]].filter(Boolean).join(' ') : '';
 const einkaufZeile = z => z.p + (z.m ? ', ' + mengeText(z) : ''); // Name zuerst, dann sortiert „Erinnerungen“ besser ein
 function oeffneEinkauf(id) {
-  const k = finde(id), dazu = mitZutaten(k), w = wahlFuer(k); // verknüpfte Karten sind dabei, außer man hat im Rezept selbst gewählt
-  einkauf = { k, dazu, personen: w.personen, mit: new Set(w.gewaehlt ? w.mit : dazu.map(v => v.id)), weg: new Set(alleZutaten().filter(z => z.v).flatMap(z => [z.s.toLowerCase(), z.p.toLowerCase()])) };
+  const k = finde(id), dazu = mitZutaten(k), w = wahlFuer(k);
+  einkauf = { k, dazu, personen: w.personen, mit: new Set(w.mit), weg: new Set(alleZutaten().filter(z => z.v).flatMap(z => [z.s.toLowerCase(), z.p.toLowerCase()])) };
   $('#e-meldung').textContent = ''; $('#e-anleitung').open = false;
   $('#e-personen').innerHTML = w.personen ? PERSON + `<span class="vh">für Personen: </span>${w.personen}` : '';
   $('#einkauf').showModal(); history.pushState({ einkauf: 1 }, ''); maleEinkauf(); $('#e-inhalt').scrollTop = 0;
@@ -203,7 +203,7 @@ document.addEventListener('click', e => {
   else if ('merken' in d) merke(aktuell());
   else if ('teilen' in d) teile(aktuell());
   else if (b.id === 'nur-gemerkt') { nurGemerkt = !nurGemerkt; maleSammlung(); }
-  else if ('art' in d) { art = d.art; maleSammlung(); }
+  else if ('art' in d) { art = d.art === art ? '' : d.art; maleSammlung(); } // noch einmal antippen: wieder alle
 });
 if ($('#sammlung')) for (const id of ['suche', 'ern']) $('#' + id).addEventListener('input', maleSammlung);
 maleZeit();

@@ -60,7 +60,8 @@
     font: 700 var(--fs-titel-m) / 1.15 var(--titel);
   }
 
-  .schritte {
+  .schritte,
+  .d-schritte .info {
     font-size: var(--fs-text);
   }
 

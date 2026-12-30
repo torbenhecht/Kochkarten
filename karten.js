@@ -23,29 +23,31 @@ const ERNAEHRUNG = {
   protein: { name: 'High-Protein' },
   paleo: { name: 'Paleo' },
   keto: { name: 'Keto' },
-  mediterran: { name: 'Mediterran' }
+  mediterran: { name: 'Mediterran' },
+  kinder: { name: 'Für Kinder' }
 };
 
 /* Zutatengruppen wie im Supermarkt, in der Reihenfolge, in der sie auf der Karte stehen.
    Die auswählbaren Zutaten dazu stehen in zutaten.js. */
 const GRUPPEN = {
+  fleisch:   'Fleisch & Fisch',
   gemuese:   'Gemüse & Obst',
-  gewuerze:  'Gewürze',
-  kraeuter:  'Kräuter',
   milch:     'Milchprodukte & Eier',
-  fluessig:  'Öle & Flüssigkeiten',
   getreide:  'Getreide',
-  fleisch:   'Fisch & Fleisch',
-  vorrat:    'Vorrat & Konserven'
+  vorrat:    'Vorrat & Konserven',
+  fluessig:  'Öle & Flüssigkeiten',
+  kraeuter:  'Kräuter',
+  gewuerze:  'Gewürze'
 };
 
 /* Eine Karte:
-   t = Kochzeit in Minuten (aktiv), x = Wartezeit in Minuten (nichts zu tun), sym = blatt (vegetarisch) | vegan | rind | schwein | schaf | huhn | fisch | meer (Meeresfrüchte) | ''
+   t = Zubereitungszeit in Minuten (aktiv), x = Wartezeit in Minuten (nichts zu tun), sym = blatt (vegetarisch) | vegan | rind | schwein | schaf | huhn | fisch | meer (Meeresfrüchte) | ''
    p = für wie viele Personen die Mengen gelten; weglassen, wenn unbekannt
    ern = Ernährungsweisen, mehrere möglich, z. B. ['vegetarisch', 'protein']
    ing = Zutaten je Gruppe (eine pro Zeile), steps = Schritte (einer pro Zeile)
+   info = Infotext unter den Schritten, z. B. zur Haltbarkeit (jede Zeile ein Absatz); weglassen, wenn es keinen gibt
    [Kartenname] in einem Schritt verweist auf eine andere Karte.
-   bild = Bilddatei mit breite in % der Karte und dreh in Grad; ohne bild bleibt der organische Kreis leer. */
+   bild = Bilddatei, 1030 x 990 Pixel = genau der Rahmen um den organischen Kreis; mit breite (% der Karte) und dreh (Grad) liegt es frei darauf; ohne bild bleibt der organische Kreis leer. */
 const KARTEN = [
   { id: 'lasagne', name: 'Lasagne', sub: 'mit Rind', cat: 'haupt', t: 40, x: 40, sym: 'rind', ern: [],
     bild: 'bilder/lasagne.webp', breite: 81, dreh: -11,

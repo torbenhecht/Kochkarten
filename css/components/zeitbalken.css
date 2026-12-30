@@ -13,7 +13,7 @@
     height: var(--dicke);
   }
 
-  /* aktive Kochzeit kräftig, Wartezeit blass */
+  /* aktive Zubereitungszeit kräftig, Wartezeit blass */
   .aktiv,
   .warten {
     width: max(var(--luecke), calc(var(--min) * var(--minute) - var(--luecke)));

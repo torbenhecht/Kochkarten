@@ -83,13 +83,15 @@
     }
   }
 
-  .d-schritte .schritte {
+  .d-schritte .schritte,
+  .d-schritte .info {
     font-size: calc(16.5px * var(--stufe-schritte, var(--stufe)));
     max-width: none;
     line-height: 1.38;
   }
 
   .schritte li,
+  .d-schritte .info,
   .d-zutaten li,
   .d-bild {
     break-inside: avoid;

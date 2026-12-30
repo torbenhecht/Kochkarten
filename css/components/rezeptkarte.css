@@ -64,6 +64,21 @@ a.karte {
     object-fit: contain;
     filter: var(--schatten-essen);
   }
+
+  /* Bild im Format des Kreises: Die Bildkanten liegen genau auf seinen Außenkanten */
+  &.rahmen {
+    left: calc(12 * var(--k));
+    right: auto;
+    top: calc(20 * var(--k));
+    width: calc(206 * var(--k));
+    height: calc(198 * var(--k));
+  }
+
+  .rahmenbild {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
 }
 
 .zeit {

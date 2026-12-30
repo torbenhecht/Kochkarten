@@ -9,6 +9,7 @@
 <title>Kochkarten</title>
 <!-- /kopf -->
 <link rel="icon" href="bilder/symbol.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="bilder/app-symbol-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -138,7 +139,7 @@
         </div>
         <p class="fehler" id="f-fehler" role="alert"></p>
         <div class="paar drei">
-          <label for="f-t">Kochzeit (Min)<input id="f-t" type="number" min="0" max="2880" inputmode="numeric"></label>
+          <label for="f-t">Zubereitung (Min)<input id="f-t" type="number" min="0" max="2880" inputmode="numeric"></label>
           <label for="f-x">Wartezeit (Min)<input id="f-x" type="number" min="0" max="2880" inputmode="numeric"></label>
           <label for="f-p">Personen<input id="f-p" type="number" min="0" max="99" inputmode="numeric"></label>
         </div>
@@ -147,7 +148,7 @@
         <fieldset><legend>Bild</legend>
           <div class="reihe"><button class="btn hell" type="button" id="f-bildwahl">Bild wählen</button><button class="btn hell" type="button" id="f-bildweg">Bild entfernen</button></div>
           <input id="f-bild" type="file" accept="image/*" hidden>
-          <p class="klein">Am besten von oben gesehen und freigestellt als PNG oder WebP.</p>
+          <p class="klein">1030 × 990 Pixel, freigestellt als PNG oder WebP. Die Bildkanten liegen genau auf den Außenkanten des Kreises.</p>
         </fieldset>
         </div>
         <div class="schritt" id="schritt-2" hidden>
@@ -173,7 +174,7 @@
   <form id="sform" novalidate style="display:contents">
     <div class="ed-kopf"><h2 id="s-titel">Schritt hinzufügen</h2><button class="zu" type="button" data-zu aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#kreuz"/></svg></button></div>
     <div class="zwahl s-wahl" id="s-inhalt">
-      <div class="switch" role="group" aria-label="Art des Schritts"><button type="button" id="s-art-text" data-sart="text">Text</button><button type="button" id="s-art-karten" data-sart="karten">Andere Karten</button></div>
+      <div class="switch" role="group" aria-label="Art des Schritts"><button type="button" id="s-art-text" data-sart="text">Text</button><button type="button" id="s-art-karten" data-sart="karten">Andere Karten</button><button type="button" id="s-art-info" data-sart="info">Info</button></div>
       <div id="s-karten">
         <p class="s-frage">Welche Karten müssen zubereitet werden?</p>
         <label for="s-suche"><span class="vh">Karte suchen</span><input id="s-suche" type="search" placeholder="Karte suchen" autocomplete="off"></label>
