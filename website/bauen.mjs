@@ -74,6 +74,7 @@ welt.FERTIGE_SETS = fertigeSets; tu('sets = FERTIGE_SETS;');
 /* ---------- Dateien für alle Seiten ---------- */
 cpSync(join(WURZEL, 'schriften'), join(ZIEL, 'schriften'), { recursive: true });
 for (const b of ['symbol.svg', 'app-symbol-180.png', 'app-symbol-512.png']) cpSync(join(WURZEL, 'bilder', b), join(ZIEL, 'bilder', b)); // app-symbol: für den Home-Bildschirm
+const KUECHE = 'kochkarten-kueche.pdf'; cpSync(join(WURZEL, 'website', KUECHE), join(ZIEL, KUECHE)); // Karte mit QR-Code zum Aufhängen, Vorlage: website/kueche.html
 schreibe('app.webmanifest', JSON.stringify({ name: SEITE, start_url: './', display: 'browser', icons: [180, 512].map(n => ({ src: `bilder/app-symbol-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })) })); // Name und Symbol für Android
 for (const datei of ['basis.js', 'seite.js']) schreibe('js/' + datei, lies(datei));
 const css = [...lies('style.css').matchAll(/@import url\("([^"]+)"\)/g)].map(m => lies(m[1]).replace(/url\((["']?)(?:\.\.\/)+schriften/g, 'url($1../schriften')).join('\n');
@@ -114,6 +115,7 @@ function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 
   h = ersetze(h, 'href="bilder/app-symbol-180.png">', `href="${pfad}bilder/app-symbol-180.png">\n<link rel="manifest" href="${pfad}app.webmanifest">`);
   h = ersetze(h, 'href="style.css"', `href="${pfad}css/kochkarten.css"`);
   h = ersetze(h, 'id="logo" href="#"', `id="logo" href="${pfad || './'}"`);
+  if (start) h = ersetze(h, 'href="website/kochkarten-kueche.pdf"', `href="${KUECHE}"`);
   if (!start) {
     h = ersetze(h, 'id="nav-alle" href="#sammlung" hidden', `id="nav-alle" href="${pfad}#sammlung"`);
     if (kennung) h = ersetze(h, 'id="nav-aktionen" hidden', 'id="nav-aktionen"');

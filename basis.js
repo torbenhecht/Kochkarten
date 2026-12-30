@@ -70,10 +70,11 @@ function zeitbalken(k, jeZeile = ZEILE) {
 const dauer = min => min < 100 ? [min, 'Min'] : [Math.floor(min / 60) + (min % 60 ? ':' + String(min % 60).padStart(2, '0') : ''), 'Std'];
 /* Ohne breite ist das Bild genau der Rahmen um den organischen Kreis (206 x 198), mit breite liegt es frei darauf */
 const lage = (k, f) => k.breite ? `style="width:${k.breite * f}cqw;rotate:${k.dreh || 0}deg"` : 'class="rahmenbild"';
-function vorne(k) {
+const spaeter = (k, ja) => ja && k.url ? ' loading="lazy"' : ''; // öffentlich: Bilder in der Übersicht erst laden, wenn man sie sieht
+function vorne(k, klein) {
   const lang = Math.max(1, ...k.name.split(/[\s-]+/).map(w => w.length));
   const passt = (110 / lang).toFixed(2); // größte Schrift, bei der das längste Wort noch auf die Karte passt
-  const bild = k.bild ? `<img src="${esc(bildPfad(k))}" alt="" decoding="async" ${lage(k, 1)}>` : '';
+  const bild = k.bild ? `<img src="${esc(bildPfad(k))}" alt="" decoding="async"${spaeter(k, klein)} ${lage(k, 1)}>` : '';
   return `<span class="seite" ${farbe(k.cat)}>
 <svg class="fleck" viewBox="0 0 229 346" aria-hidden="true"><use href="#fleck1" fill="var(--main)"/><use href="#fleck2" fill="var(--bg)" opacity=".5"/></svg>
 <span class="essen${k.breite ? '' : ' rahmen'}">${bild}</span>
@@ -105,14 +106,14 @@ function zeitleiste(k) {
 }
 let gemerkt = []; // Kennungen der gemerkten Rezepte, jeder Besucher hat seine eigenen (seite.js)
 const ganzerName = k => k.name + (k.sub ? ' ' + k.sub : '');
-const knopf = (k, klein = true) => `<a class="karte${klein ? ' klein-karte' : ''}" href="${esc(link(k))}" data-karte="${esc(k.id)}" aria-label="${esc(ganzerName(k))}${klein && gemerkt.includes(k.id) ? ', gemerkt' : ''}">${vorne(k)}${klein && gemerkt.includes(k.id) ? `<svg class="gemerkt" ${farbe(k.cat)} viewBox="0 0 24 24" aria-hidden="true"><use href="#herz"/></svg>` : ''}</a>`;
+const knopf = (k, klein = true) => `<a class="karte${klein ? ' klein-karte' : ''}" href="${esc(link(k))}" data-karte="${esc(k.id)}" aria-label="${esc(ganzerName(k))}${klein && gemerkt.includes(k.id) ? ', gemerkt' : ''}">${vorne(k, klein)}${klein && gemerkt.includes(k.id) ? `<svg class="gemerkt" ${farbe(k.cat)} viewBox="0 0 24 24" aria-hidden="true"><use href="#herz"/></svg>` : ''}</a>`;
 
 /* ---------- Schachtel eines Sets ---------- */
-function schachtel(s) { // aus der Öffnung schauen die ersten Karten in ihren Farben heraus
+function schachtel(s, klein) { // aus der Öffnung schauen die ersten Karten in ihren Farben heraus
   const karten = setKarten(s), lang = Math.max(1, ...s.name.split(/[\s-]+/).map(w => w.length));
-  return `<span class="schachtel" ${setFarbe(s)}><span class="set-stapel" aria-hidden="true">${karten.slice(0, 3).map(k => `<span ${farbe(k.cat)}></span>`).join('')}</span><span class="set-huelle"><span class="set-front">${s.bild ? `<img src="${esc(bildPfad(s))}" alt="" decoding="async">` : ''}${s.titel || !s.bild ? `<b style="--passt:${(118 / lang).toFixed(2)}cqw">${esc(s.name || 'Name')}</b>` : ''}</span></span></span>`;
+  return `<span class="schachtel" ${setFarbe(s)}><span class="set-stapel" aria-hidden="true">${karten.slice(0, 3).map(k => `<span ${farbe(k.cat)}></span>`).join('')}</span><span class="set-huelle"><span class="set-front">${s.bild ? `<img src="${esc(bildPfad(s))}" alt="" decoding="async"${spaeter(s, klein)}>` : ''}${s.titel || !s.bild ? `<b style="--passt:${(118 / lang).toFixed(2)}cqw">${esc(s.name || 'Name')}</b>` : ''}</span></span></span>`;
 }
-const setKnopf = s => `<a class="set-karte" href="${esc(link(s))}" data-set="${esc(s.id)}">${schachtel(s)}<span class="set-name"><b>${esc(s.name)}</b><span>${kartenZahl(setKarten(s).length)}</span></span></a>`;
+const setKnopf = s => `<a class="set-karte" href="${esc(link(s))}" data-set="${esc(s.id)}">${schachtel(s, true)}<span class="set-name"><b>${esc(s.name)}</b><span>${kartenZahl(setKarten(s).length)}</span></span></a>`;
 /* Zeichen für einen Verweis: Mini-Karte in den Farben des Rezepts, bei Sets eine Mini-Schachtel */
 const mini = k => k.karten ? `<span ${setFarbe(k)}><svg class="mk" viewBox="0 0 9 13" style="--b:9;--h:13" aria-hidden="true"><use href="#ms"/></svg></span>` : `<span ${farbe(k.cat)}>${zeichen([k])}</span>`;
 const setRaster = s => setKarten(s).map(k => `<div class="stueck">${knopf(k)}</div>`).join('');
@@ -124,6 +125,20 @@ function setSeite(s, knoepfe = '', ende = '') {
 ${n ? `<div class="raster" id="set-raster">${setRaster(s)}</div>` : '<p>In diesem Set sind noch keine Karten.</p>'}
 ${ende}</div>${knoepfe && `
 <div class="ed-fuss">${knoepfe}</div>`}`;
+}
+
+/* ---------- „Was habe ich da?“ ---------- */
+/* Zutaten einer Karte samt verknüpfter Karten, ohne das, was man immer zu Hause hat */
+const zuBesorgen = k => zutatenListe(k, { mit: mitZutaten(k).map(v => v.id) }).filter(z => !findeZutat(z.p)?.v);
+/* „Zwiebeln“ passt auch zu „rote Zwiebeln“, aber nicht zu „Frühlingszwiebeln“ */
+const istZutat = (z, name) => [z.p, z.s].some(n => ` ${n.toLowerCase()} `.includes(` ${name.toLowerCase()} `));
+function vergleiche(k, vorrat) { // passt: so viele der Zutaten kommen vor; fehlt: was noch zu besorgen ist
+  const l = zuBesorgen(k);
+  return { k, passt: vorrat.filter(n => l.some(z => istZutat(z, n))).length, fehlt: l.filter(z => !vorrat.some(n => istZutat(z, n))).map(z => z.p) };
+}
+function fehltText(l) {
+  if (!l.length) return '<p class="fehlt da">Alles da</p>';
+  return `<p class="fehlt">Fehlt: ${l.slice(0, 2).map(esc).join(', ')}${l.length > 2 ? ` <span class="weitere">+${l.length - 2}<span class="vh"> weitere</span></span>` : ''}</p>`;
 }
 
 /* ---------- Bausteine der Startseite ---------- */

@@ -63,7 +63,7 @@
     <div class="hero-text">
       <h1>Rezepte, die ineinandergreifen</h1>
       <p>Jede Karte ist ein Baustein. In der Lasagne steckt die Béchamel, und die passt auch zu anderen Gerichten.<!-- nur bearbeiten --> Leg neue Karten an und verknüpfe sie.<!-- /nur bearbeiten --></p>
-      <p class="reihe"><a class="btn dunkel" href="#sammlung">Karten ansehen</a></p>
+      <p class="reihe"><a class="btn dunkel" href="#sammlung">Karten ansehen</a><a class="btn hell" href="website/kochkarten-kueche.pdf" download>QR-Karte für die Küche</a></p>
     </div>
     <div class="faecher" id="faecher"></div>
   </div>
@@ -76,17 +76,20 @@
 <section class="band sets" id="sets">
   <div class="bereich-kopf"><h2>Sets</h2><!-- nur bearbeiten --><button class="btn hell" type="button" data-setneu>Set anlegen</button><!-- /nur bearbeiten --></div>
   <div class="raster" id="schachteln"></div>
+  <div class="mehr" id="mehr-sets" hidden><button class="btn hell" type="button" data-mehr="sets">Mehr Sets anzeigen</button></div>
 </section>
 <!-- /sets -->
 <section class="band" id="sammlung">
   <div class="bereich-kopf"><h2>Alle Karten</h2><!-- nur bearbeiten --><button class="btn hell" type="button" id="karte-neu" data-neu>Karte anlegen</button><!-- /nur bearbeiten --></div>
   <div class="werkzeug">
-    <label class="suche" for="suche"><span class="vh">Karten durchsuchen</span><input id="suche" type="search" placeholder="Name oder Zutat suchen"></label>
+    <div class="suche"><label class="vh" for="suche">Rezept suchen oder Zutaten eingeben, die du da hast</label><input id="suche" type="search" placeholder="Rezept oder Zutaten eingeben" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="vorschlaege"><div class="vorschlaege" id="vorschlaege" role="listbox" aria-label="Zutaten, die du da hast" hidden></div></div>
     <label class="ernaehrung" for="ern"><span class="vh">Ernährungsweise</span><select id="ern"></select></label>
     <button class="chip" type="button" id="nur-gemerkt" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#herz"/></svg>Gemerkt<span id="gemerkt-zahl"></span></button>
   </div>
+  <div class="chips" id="vorrat" role="group" aria-label="Das habe ich da" hidden></div>
   <div class="chips" id="arten" role="group" aria-label="Kartenart"></div>
   <div class="raster" id="raster" aria-live="polite"></div>
+  <div class="mehr" id="mehr-karten" hidden><button class="btn hell" type="button" data-mehr="karten">Mehr Karten anzeigen</button></div>
 <!-- nur bearbeiten -->
   <div class="ablage">
     <p id="status"></p>

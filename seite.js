@@ -40,24 +40,100 @@ async function teile(k) {
   melde(await kopiere(url) ? 'Link kopiert' : 'Der Link ließ sich nicht kopieren. Du findest ihn in der Adresszeile.');
 }
 
+/* ---------- „Mehr anzeigen“ ----------
+   Gezählt wird in ganzen Reihen, damit bei jeder Fensterbreite keine Lücke bleibt. Hier lässt sich einstellen, wie viele es sind. */
+const REIHEN = { karten: 4, sets: 2 }; // am Anfang zu sehen, jeder Klick zeigt noch einmal so viele
+const reihen = { ...REIHEN, ...history.state?.reihen }; // mit der Zurück-Taste bleibt offen, was offen war
+const rasterVon = { karten: $('#raster'), sets: $('#schachteln') };
+function zeigeReihen(was) {
+  const r = rasterVon[was], knopf = $('#mehr-' + was); if (!r || !r.offsetWidth) return; // gerade nicht zu sehen
+  const spalten = getComputedStyle(r).gridTemplateColumns.split(' ').length, zahl = reihen[was] * spalten;
+  [...r.children].forEach((e, i) => { e.hidden = i >= zahl; });
+  knopf.hidden = r.children.length <= zahl;
+}
+function zeigeMehr(was) {
+  const erste = [...rasterVon[was].children].find(e => e.hidden); reihen[was] += REIHEN[was];
+  history.replaceState({ ...history.state, reihen }, ''); zeigeReihen(was);
+  (erste?.matches('a') ? erste : erste?.querySelector('a'))?.focus({ preventScroll: true }); // mit der Tastatur bei der ersten neuen weitermachen
+}
+for (const was in REIHEN) if (rasterVon[was]) new ResizeObserver(() => zeigeReihen(was)).observe(rasterVon[was]); // Fenster verändert oder Handy gedreht
+
 /* ---------- Sammlung ---------- */
 let art = '', faecherStand = '';
+let vorrat = []; // Zutaten, die man da hat, über die Suche gewählt
+const filterText = () => [art, $('#suche').value.trim().toLowerCase(), $('#ern').value, nurGemerkt, ...vorrat].join('|');
+/* Nach der Zurück-Taste sind Kartenart und Zutaten noch gewählt */
+if ($('#sammlung') && history.state?.filter) {
+  const f = history.state.filter; if (Object.hasOwn(ARTEN, f.art)) art = f.art;
+  if (Array.isArray(f.vorrat)) vorrat = f.vorrat.filter(n => typeof n === 'string');
+}
+let filterStand = $('#sammlung') ? filterText() : '';
+function merkeFilter() { // im Verlauf, nicht dauerhaft
+  if (!$('#sammlung').offsetWidth || JSON.stringify(history.state?.filter || { art: '', vorrat: [] }) === JSON.stringify({ art, vorrat })) return;
+  try { history.replaceState({ ...history.state, filter: { art, vorrat } }, ''); } catch { }
+}
 function maleSammlung() { // Beim Filtern darf die Seite nicht springen: Chips und Karten oben bleiben stehen, nur das Raster wird neu gebaut
   if (!$('#arten').children.length) $('#arten').innerHTML = artenChips(art);
   for (const b of $('#arten').children) b.setAttribute('aria-pressed', b.dataset.art === art);
   const faecher = faecherKarten().map(k => knopf(k, false)).join('');
   if (faecher !== faecherStand) $('#faecher').innerHTML = faecherStand = faecher;
   const q = $('#suche').value.trim().toLowerCase();
-  const l = alle().filter(k => (!art || k.cat === art) && (!nurGemerkt || gemerkt.includes(k.id)) && (!$('#ern').value || passtZu(k, $('#ern').value)) && (!q || (k.name + ' ' + k.sub + ' ' + Object.values(k.ing).join(' ')).toLowerCase().includes(q)));
-  const gefiltert = q || $('#ern').value, leerHerz = nurGemerkt && !gefiltert && !art, zahl = alle().filter(k => gemerkt.includes(k.id)).length;
+  let l = alle().filter(k => (!art || k.cat === art) && (!nurGemerkt || gemerkt.includes(k.id)) && (!$('#ern').value || passtZu(k, $('#ern').value)) && (!q || (k.name + ' ' + k.sub + ' ' + Object.values(k.ing).join(' ')).toLowerCase().includes(q)));
+  const vergleich = new Map(vorrat.length ? l.map(k => [k.id, vergleiche(k, vorrat)]) : []);
+  if (vorrat.length) l = [...vergleich.values()].filter(v => v.passt).sort((a, b) => b.passt - a.passt || a.fehlt.length - b.fehlt.length).map(v => v.k); // was am besten passt, steht vorn
+  maleVorrat();
+  const gefiltert = q || $('#ern').value || vorrat.length, leerHerz = nurGemerkt && !gefiltert && !art, zahl = alle().filter(k => gemerkt.includes(k.id)).length;
   $('#nur-gemerkt').setAttribute('aria-pressed', nurGemerkt); $('#gemerkt-zahl').textContent = zahl || '';
-  const raster = $('#raster'), hoehe = raster.offsetHeight, unten = document.documentElement.scrollHeight - scrollY - innerHeight; // so viel Seite liegt noch unter dem Fenster
-  raster.style.minHeight = hoehe + 'px';
+  const filter = filterText(); merkeFilter();
+  if (filter !== filterStand) reihen.karten = REIHEN.karten; // neue Auswahl beginnt wieder oben
+  filterStand = filter;
+  const raster = $('#raster'), seite = document.documentElement, ende = Math.min(scrollY + innerHeight, seite.scrollHeight); // so weit muss die Seite mindestens reichen, damit sie stehen bleibt
+  raster.style.minHeight = raster.offsetHeight + 200 + 'px';
   raster.innerHTML = l.length
-    ? l.map(k => `<div class="stueck">${knopf(k)}</div>`).join('')
+    ? l.map(k => `<div class="stueck">${knopf(k)}${vorrat.length ? fehltText(vergleich.get(k.id).fehlt) : ''}</div>`).join('')
     : `<div class="leer" ${art ? farbe(art) : ''}><strong>${leerHerz ? 'Noch nichts gemerkt' : gefiltert || nurGemerkt ? 'Keine passende Karte' : art ? 'Noch keine Karte in ' + ARTEN[art] : 'Noch keine Karten'}</strong><span>${leerHerz ? 'Öffne ein Rezept und tippe oben rechts auf das Herz.' : gefiltert || nurGemerkt ? 'Ändere die Suche oder die Filter.' : 'Schau bald wieder vorbei.'}</span>${$('#karte-neu') ? '<button class="btn" type="button" data-neu>Karte anlegen</button>' : ''}</div>`;
-  raster.style.minHeight = Math.max(0, hoehe - Math.max(0, unten)) + 'px'; // bei wenigen Treffern nur so weit kürzen, dass die Seite stehen bleibt
+  zeigeReihen('karten');
+  raster.style.minHeight = Math.max(0, ende - (seite.scrollHeight - raster.offsetHeight)) + 'px'; // bei wenigen Treffern nur so weit kürzen, dass die Seite stehen bleibt
   maleVerwaltung();
+}
+
+/* ---------- „Was habe ich da?“: Zutaten über die Suche wählen ---------- */
+let aktiv = -1; // mit den Pfeiltasten gewählter Vorschlag
+function maleVorrat() {
+  $('#vorrat').hidden = !vorrat.length;
+  $('#vorrat').innerHTML = vorrat.length ? '<span class="v-titel">Ich habe da:</span>' + vorrat.map(n => `<button type="button" class="chip" data-vorratweg="${esc(n)}" aria-label="${esc(n)} entfernen">${esc(n)}${KREUZ}</button>`).join('') : '';
+}
+function vorschlaege() { // nur Zutaten, die in den Karten vorkommen; zuerst, was mit der Eingabe beginnt
+  const q = $('#suche').value.trim().toLowerCase(); if (q.length < 2) return [];
+  const namen = [...new Set(alle().flatMap(zuBesorgen).filter(z => [z.p, z.s].some(n => n.toLowerCase().includes(q))).map(z => z.p))].filter(n => !vorrat.includes(n));
+  const rang = n => n.toLowerCase().startsWith(q) ? 0 : n.toLowerCase().includes(' ' + q) ? 1 : 2;
+  return namen.sort((a, b) => rang(a) - rang(b) || a.localeCompare(b, 'de')).slice(0, 6);
+}
+function maleVorschlaege(zu = false) {
+  const l = zu ? [] : vorschlaege(), feld = $('#suche'); aktiv = -1;
+  $('#vorschlaege').hidden = !l.length; feld.setAttribute('aria-expanded', !!l.length); feld.removeAttribute('aria-activedescendant');
+  $('#vorschlaege').innerHTML = l.length ? '<p aria-hidden="true">Hast du das da?</p>' + l.map((n, i) => `<div role="option" id="vo-${i}" aria-selected="false" data-vorrat="${esc(n)}">${esc(n)}<span aria-hidden="true">+</span></div>`).join('') : '';
+}
+function nimmVorrat(name) { vorrat = [...vorrat, name]; $('#suche').value = ''; maleVorschlaege(true); maleSammlung(); }
+if ($('#sammlung')) {
+  $('#suche').addEventListener('input', () => maleVorschlaege());
+  $('#suche').addEventListener('focus', () => maleVorschlaege());
+  $('#suche').addEventListener('blur', () => maleVorschlaege(true));
+  $('#suche').addEventListener('keydown', e => {
+    const l = [...$('#vorschlaege').querySelectorAll('[role=option]')];
+    if (e.key === 'Escape' && l.length) { e.preventDefault(); maleVorschlaege(true); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && l.length) {
+      e.preventDefault(); aktiv = (aktiv + (e.key === 'ArrowDown' ? 1 : aktiv < 0 ? 0 : -1) + l.length) % l.length;
+      l.forEach((o, i) => o.setAttribute('aria-selected', i === aktiv)); $('#suche').setAttribute('aria-activedescendant', 'vo-' + aktiv);
+    }
+    else if (e.key === 'Enter') { // sonst nur, wenn die Zutat ganz dasteht: „Lasagne“ soll nicht „Lasagneplatten“ wählen
+      const o = l[aktiv] || l.find(x => gleich(x.dataset.vorrat, $('#suche').value)); if (o) nimmVorrat(o.dataset.vorrat); else maleVorschlaege(true);
+    }
+    else if (e.key === 'Backspace' && !e.repeat && !$('#suche').value && vorrat.length) { vorrat = vorrat.slice(0, -1); maleSammlung(); }
+  });
+  $('#vorschlaege').addEventListener('mousedown', e => e.preventDefault()); // das Feld bleibt aktiv, man kann gleich weitertippen
+  $('#vorschlaege').addEventListener('click', e => { const o = e.target.closest('[data-vorrat]'); if (o) nimmVorrat(o.dataset.vorrat); });
+  if (art || vorrat.length) maleSammlung();
 }
 
 /* ---------- Zurück zum vorigen Rezept oder Set ----------
@@ -202,10 +278,12 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if ('zu' in d) b.closest('dialog').close();
   else if (d.einkauf) oeffneEinkauf(d.einkauf);
+  else if (d.mehr) zeigeMehr(d.mehr);
   else if ('drucken' in d) drucke();
   else if ('merken' in d) merke(aktuell());
   else if ('teilen' in d) teile(ort());
   else if (b.id === 'nur-gemerkt') { nurGemerkt = !nurGemerkt; maleSammlung(); }
+  else if (d.vorratweg) { vorrat = vorrat.filter(n => n !== d.vorratweg); maleSammlung(); ($('#vorrat .chip') || $('#suche')).focus({ preventScroll: true }); }
   else if ('art' in d) { art = d.art === art ? '' : d.art; maleSammlung(); } // noch einmal antippen: wieder alle
 });
 if ($('#sammlung')) for (const id of ['suche', 'ern']) $('#' + id).addEventListener('input', maleSammlung);

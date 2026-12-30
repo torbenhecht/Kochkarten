@@ -86,7 +86,7 @@ function sichereEntwurf() {
     if (steps !== a.steps) uebernimm({ ...a, steps });
   }
   if (!speichere() && k.bild) { [geaendert, geloescht] = alt; speichere(); schreibeEntwurf(); geheZu(1); $('#f-fehler').textContent = 'Der Speicher im Browser ist voll. Entferne das Bild oder lösche eine andere Karte mit Bild.'; $('#f-fehler').scrollIntoView({ block: 'center' }); return; }
-  art = ''; $('#suche').value = ''; $('#ern').value = ''; nurGemerkt = false;
+  art = ''; vorrat = []; $('#suche').value = ''; $('#ern').value = ''; nurGemerkt = false;
   maleSammlung(); beende(link(k)); melde('Karte gespeichert');
 }
 /* Eigene Bilder: höchstens 824 Pixel breit und als WebP gespeichert, damit viele Karten in den Speicher passen */
@@ -178,7 +178,7 @@ function loescheSet(id) {
   const alt = sets, s = findeSet(id); sets = sets.filter(x => x.id !== id); speichereSets(); location.hash = '#sets'; maleSets(); maleVerwaltung();
   melde(`${s.name} gelöscht`, 'Rückgängig', () => { sets = alt; speichereSets(); maleSets(); maleVerwaltung(); });
 }
-function maleSets() { $('#schachteln').innerHTML = sets.map(setKnopf).join('') || '<p class="sets-leer">Fasse Karten zu einem Set zusammen, zum Beispiel für eine Länderküche. Es liegt dann hier als Schachtel.</p>'; }
+function maleSets() { $('#schachteln').innerHTML = sets.map(setKnopf).join('') || '<p class="sets-leer">Fasse Karten zu einem Set zusammen, zum Beispiel für eine Länderküche. Es liegt dann hier als Schachtel.</p>'; zeigeReihen('sets'); }
 $('#seform').addEventListener('submit', e => { e.preventDefault(); if (setSchritt === 2) sichereSet(); else geheZu(2); });
 $('#se-suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); }); // sucht nur, speichert nicht
 $('#seform').addEventListener('input', e => {

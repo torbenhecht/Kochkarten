@@ -13,6 +13,7 @@
 }
 
 .suche {
+  position: relative;
   flex: 1 1 260px;
   max-width: 420px;
 
@@ -44,6 +45,82 @@
     .chip {
       flex: none;
     }
+  }
+}
+
+/* Vorschläge unter der Suche: Zutaten, die man da hat */
+.vorschlaege {
+  position: absolute;
+  inset: calc(100% + var(--sp-05)) 0 auto;
+  z-index: 4;
+  padding: var(--sp-1);
+  border-radius: var(--radius-m);
+  background: var(--hell);
+  box-shadow: var(--schatten-karte-hover);
+
+  p {
+    padding: var(--sp-05) var(--sp-1);
+    color: var(--gedaempft);
+    font-size: var(--fs-klein);
+  }
+
+  [role="option"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--hoehe-klein);
+    padding: 0 var(--sp-1);
+    border-radius: var(--radius-s);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-selected="true"] {
+      background: var(--surface);
+    }
+
+    span {
+      font-size: var(--fs-zeichen);
+      line-height: 1;
+    }
+  }
+}
+
+/* gewählte Zutaten */
+#vorrat {
+  align-items: center;
+  margin-bottom: var(--sp-2);
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-05);
+    padding-right: var(--sp-1);
+    background: var(--on);
+    color: var(--auf-dunkel);
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.v-titel {
+  font-weight: 600;
+}
+
+/* unter der Karte: was für das Rezept noch fehlt */
+.fehlt {
+  font-size: var(--fs-klein);
+  line-height: 1.35;
+
+  &.da {
+    font-weight: 600;
+  }
+
+  .weitere {
+    white-space: nowrap;
   }
 }
 
