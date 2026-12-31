@@ -29,6 +29,8 @@
   }
 
   .mk {
+    --kontur: var(--ink);
+
     justify-self: center;
   }
 }

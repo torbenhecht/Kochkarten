@@ -42,6 +42,8 @@
 
   .mk {
     position: absolute;
+    --kontur: var(--ink); /* feiner Rand, passend zu den Punkten der anderen Schritte */
+
     left: calc(var(--mitte) - var(--b) * var(--e) / 2);
     top: calc(0.71em - var(--h) * var(--e) / 2);
   }
