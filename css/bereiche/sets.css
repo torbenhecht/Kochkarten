@@ -4,10 +4,6 @@
   background: var(--grund-sets);
 }
 
-.sets-leer {
-  grid-column: 1 / -1;
-}
-
 /* Seite eines Sets in seinen Farben, Aufbau wie .rezept */
 .setseite {
   /* ohne Knöpfe unten gibt es keine Leiste, die verlängert werden muss */

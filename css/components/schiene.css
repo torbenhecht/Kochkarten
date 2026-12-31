@@ -1,0 +1,56 @@
+/* Reihe zum seitlichen Scrollen, z. B. die Sets. Läuft bis an den Bildschirmrand, damit man sieht, dass es weitergeht. */
+
+.schiene {
+  --breite: 230px;
+
+  display: flex;
+  gap: var(--sp-3);
+  margin: var(--sp-1) calc(-1 * var(--seitenrand)) 0;
+  padding: var(--sp-2) var(--seitenrand); /* oben und unten Platz für Schatten und Karten, die herausschauen */
+  overflow-x: auto;
+  overscroll-behavior-x: contain; /* wischt am Ende nicht zur vorigen Seite zurück */
+  scroll-padding-inline: var(--seitenrand);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+
+  > a {
+    flex: none;
+    width: var(--breite);
+    scroll-snap-align: start;
+  }
+
+  /* zwei Schachteln und der Anfang der dritten */
+  @media (max-width: 700px) {
+    --breite: min(40vw, 230px);
+
+    gap: var(--sp-2);
+  }
+}
+
+/* direkt unter Tabs etwas näher */
+.tabs:not([hidden]) + .schiene {
+  margin-top: calc(-1 * var(--sp-1));
+}
+
+/* Pfeile dazu. Mit dem Finger wischt man, dort braucht es sie nicht. */
+.blaettern {
+  display: flex;
+  gap: var(--sp-1);
+
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  @media (hover: none) {
+    display: none;
+  }
+}

@@ -59,11 +59,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--sp-1) var(--sp-2);
+  min-height: var(--hoehe); /* bleibt gleich hoch, auch wenn keine Pfeile da sind */
+
+  h2 {
+    margin-right: auto;
+  }
 }
 
-/* „Mehr anzeigen“ unter Sets und Karten */
+/* „Mehr anzeigen“ unter den Karten */
 .mehr {
   display: flex;
   justify-content: center;

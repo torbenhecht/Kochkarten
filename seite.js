@@ -42,9 +42,9 @@ async function teile(k) {
 
 /* ---------- „Mehr anzeigen“ ----------
    Gezählt wird in ganzen Reihen, damit bei jeder Fensterbreite keine Lücke bleibt. Hier lässt sich einstellen, wie viele es sind. */
-const REIHEN = { karten: 4, sets: 2 }; // am Anfang zu sehen, jeder Klick zeigt noch einmal so viele
+const REIHEN = { karten: 4 }; // am Anfang zu sehen, jeder Klick zeigt noch einmal so viele
 const reihen = { ...REIHEN, ...history.state?.reihen }; // mit der Zurück-Taste bleibt offen, was offen war
-const rasterVon = { karten: $('#raster'), sets: $('#schachteln') };
+const rasterVon = { karten: $('#raster') };
 function zeigeReihen(was) {
   const r = rasterVon[was], knopf = $('#mehr-' + was); if (!r || !r.offsetWidth) return; // gerade nicht zu sehen
   const spalten = getComputedStyle(r).gridTemplateColumns.split(' ').length, zahl = reihen[was] * spalten;
@@ -77,7 +77,27 @@ function merkeFilter() { // im Verlauf, nicht dauerhaft
   try { history.replaceState({ ...history.state, filter: f }, ''); } catch { }
 }
 
-/* ---------- Sets auf der Startseite ---------- */
+/* ---------- Sets auf der Startseite ----------
+   Eine Reihe zum seitlichen Scrollen. Mit der Maus gibt es dafür Pfeile, sobald nicht alle Sets nebeneinander passen. */
+const schiene = $('#schachteln');
+let schienenStand = history.state?.sets || 0; // mit der Zurück-Taste steht die Reihe wieder an derselben Stelle
+function pruefeSchiene() {
+  if (!schiene.offsetWidth) return; // gerade nicht zu sehen
+  const ende = schiene.scrollWidth - schiene.clientWidth, [vor, nach] = $('#blaettern').children;
+  $('#blaettern').hidden = ende < 2; vor.disabled = schiene.scrollLeft < 2; nach.disabled = schiene.scrollLeft > ende - 2;
+}
+function stelleSchiene() { schiene.scrollTo({ left: schienenStand, behavior: 'instant' }); pruefeSchiene(); }
+function blaettere(richtung) { // so weit, wie ganze Schachteln zu sehen sind
+  const [a, b] = schiene.children, schritt = b ? b.offsetLeft - a.offsetLeft : schiene.clientWidth, innen = schiene.clientWidth - 2 * parseFloat(getComputedStyle(schiene).paddingLeft);
+  schiene.scrollBy({ left: richtung * schritt * Math.max(1, Math.floor((innen + 1) / schritt)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
+if (schiene) {
+  let warte; schiene.addEventListener('scroll', () => {
+    pruefeSchiene(); clearTimeout(warte);
+    warte = setTimeout(() => { if (!schiene.offsetWidth || schienenStand === schiene.scrollLeft) return; schienenStand = schiene.scrollLeft; try { history.replaceState({ ...history.state, sets: schienenStand }, ''); } catch { } }, 150);
+  }, { passive: true });
+  new ResizeObserver(pruefeSchiene).observe(schiene); // Fenster verändert oder Handy gedreht
+}
 function maleSets() {
   if (!$('#schachteln')) return; const eigene = !!$('[data-setneu]'); // nur in der Bearbeitungsfassung
   const tabs = rubrikTabs(offeneRubrik(), eigene), offen = tabs ? offeneRubrik() : '', l = sets.filter(s => !offen || setRubrik(s) === offen);
@@ -86,10 +106,10 @@ function maleSets() {
   $('#schachteln').innerHTML = l.map(setKnopf).join('') || (offen
     ? `<p class="sets-leer">In „${esc(RUBRIKEN[offen].name)}“ ist noch kein Set. Leere Rubriken sehen Besucher nicht.</p>`
     : '<p class="sets-leer">Fasse Karten zu einem Set zusammen, zum Beispiel für eine Länderküche. Es liegt dann hier als Schachtel.</p>');
-  zeigeReihen('sets');
+  stelleSchiene();
 }
 function waehleRubrik(r) {
-  rubrik = r; reihen.sets = REIHEN.sets; maleSets(); merkeFilter();
+  rubrik = r; schienenStand = 0; maleSets(); merkeFilter();
   const tab = $('#rubriken [aria-selected=true]'); tab.focus({ preventScroll: true });
   $('#rubriken').scrollTo({ left: tab.offsetLeft - ($('#rubriken').clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' }); // am Handy in die Mitte
 }
@@ -98,6 +118,7 @@ $('#rubriken')?.addEventListener('keydown', e => { // Pfeiltasten wie bei Tabs �
   if (n === undefined || i < 0) return; e.preventDefault(); waehleRubrik(l[(n + l.length) % l.length].dataset.rubrik);
 });
 if ($('#rubriken') && !$('#rubriken').hidden) maleSets(); // öffentlich: im HTML stehen alle Sets, damit Suchmaschinen sie finden
+else if (schiene) stelleSchiene();
 function maleSammlung() { // Beim Filtern darf die Seite nicht springen: Chips und Karten oben bleiben stehen, nur das Raster wird neu gebaut
   if (!$('#arten').children.length) $('#arten').innerHTML = artenChips(art);
   for (const b of $('#arten').children) b.setAttribute('aria-pressed', b.dataset.art === art);
@@ -343,6 +364,7 @@ document.addEventListener('click', e => {
   if ('zu' in d) b.closest('dialog').close();
   else if (d.einkauf) oeffneEinkauf(d.einkauf);
   else if (d.mehr) zeigeMehr(d.mehr);
+  else if (d.blaettern) blaettere(+d.blaettern);
   else if ('drucken' in d) drucke();
   else if ('merken' in d) merke(aktuell());
   else if ('teilen' in d) teile(ort());
