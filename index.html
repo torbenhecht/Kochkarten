@@ -258,6 +258,21 @@
   </div>
   <div class="ed-fuss"><p class="klein"><span id="e-anzahl"></span> <span id="e-meldung" role="status"></span></p><button class="btn hell" type="button" id="e-kopieren">Kopieren</button><button class="btn dunkel" type="button" id="e-senden">An Erinnerungen senden</button></div>
 </dialog>
+<!-- rezept -->
+<!-- Kochmodus, gefüllt von kochen.js -->
+<dialog class="kochen" id="kochen" aria-labelledby="ko-titel">
+  <header class="ko-kopf"><div><h1 id="ko-titel"></h1><p id="ko-stand"></p></div><button class="zu" type="button" id="ko-zu" aria-label="Kochmodus beenden" title="Kochmodus beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#kreuz"/></svg></button></header>
+  <div class="ko-weg" id="ko-weg" aria-hidden="true"></div>
+  <div class="ko-inhalt" id="ko-inhalt" tabindex="-1" role="group" aria-labelledby="ko-stand"></div>
+  <div class="ko-timer" id="ko-timer" hidden></div>
+  <footer class="ko-fuss"><button class="btn hell" type="button" id="ko-zurueck">Zurück</button><button class="btn dunkel" type="button" id="ko-weiter">Weiter</button></footer>
+</dialog>
+<dialog class="frage" id="ko-ende" aria-labelledby="ko-frage">
+  <h2 id="ko-frage">Kochmodus beenden?</h2>
+  <p>Der Timer läuft noch und wird dabei gestoppt.</p>
+  <div class="reihe"><button class="btn hell" type="button" id="ko-ja">Beenden</button><button class="btn dunkel" type="button" data-zu autofocus>Weiterkochen</button></div>
+</dialog>
+<!-- /rezept -->
 <!-- start -->
 <!-- Anleitung für den Home-Bildschirm, die Schritte für das jeweilige Gerät kommen aus seite.js -->
 <dialog class="frage anleitung" id="installation" aria-labelledby="i-titel" aria-describedby="i-text">
@@ -275,8 +290,9 @@
 <script src="zutaten.js"></script>
 <script src="basis.js"></script>
 <script src="seite.js"></script>
+<script src="kochen.js"></script>
 <script src="pruefen.js"></script>
-<script src="app.js"></script>
+<script src="speicher.js"></script><!-- lädt danach app.js -->
 <!-- /nur bearbeiten -->
 </body>
 </html>

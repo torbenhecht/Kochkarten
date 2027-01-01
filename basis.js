@@ -198,7 +198,7 @@ function rezeptSeite(k, knoepfe = '', ende = '') {
   </div>
 </div>
 ${ende}</div>
-<div class="ed-fuss">${knoepfe}<button class="btn dunkel" type="button" data-drucken>Drucken</button></div>`;
+<div class="ed-fuss">${knoepfe}${zeilen(k.steps).length ? '<button class="btn hell" type="button" data-drucken>Drucken</button><button class="btn dunkel" type="button" data-kochen>Kochen</button>' : '<button class="btn dunkel" type="button" data-drucken>Drucken</button>'}</div>`;
 }
 
 /* ---------- Einheiten und Zutaten lesen ---------- */

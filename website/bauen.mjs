@@ -76,7 +76,7 @@ cpSync(join(WURZEL, 'schriften'), join(ZIEL, 'schriften'), { recursive: true });
 for (const b of ['symbol.svg', 'app-symbol-180.png', 'app-symbol-192.png', 'app-symbol-512.png', 'app-symbol-maske.png']) cpSync(join(WURZEL, 'bilder', b), join(ZIEL, 'bilder', b)); // app-symbol: für den Home-Bildschirm
 const KUECHE = 'kochkarten-kueche.pdf'; cpSync(join(WURZEL, 'website', KUECHE), join(ZIEL, KUECHE)); // Karte mit QR-Code zum Aufhängen, Vorlage: website/kueche.html
 schreibe('app.webmanifest', JSON.stringify({ name: SEITE, start_url: './', display: 'standalone', icons: [[192, 192], [512, 512], ['maske', 512]].map(([name, n]) => ({ src: `bilder/app-symbol-${name}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: name === 'maske' ? 'maskable' : 'any' })) })); // damit Android und Chrome die Seite als App hinzufügen können. maske: mit mehr Rand für runde Symbole
-for (const datei of ['start.js', 'basis.js', 'seite.js']) schreibe('js/' + datei, lies(datei));
+for (const datei of ['start.js', 'basis.js', 'seite.js', 'kochen.js']) schreibe('js/' + datei, lies(datei));
 const css = [...lies('style.css').matchAll(/@import url\("([^"]+)"\)/g)].map(m => lies(m[1]).replace(/url\((["']?)(?:\.\.\/)+schriften/g, 'url($1../schriften')).join('\n');
 schreibe('css/kochkarten.css', css);
 const alsJs = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
@@ -124,7 +124,7 @@ function seite({ pfad, ort, titel, text, bild, daten, start, inhalt = '', art = 
   }
   h = ersetze(h, '<section class="rezept" id="rezept" hidden></section>\n', schlicht ? `<section class="band textseite">${inhalt}</section>\n` : inhalt && `<section class="rezept${set ? ' setseite' : ''}" id="${set ? 'set' : 'rezept'}"${kennung && ` data-id="${esc(kennung)}"`} ${welche}>${inhalt}</section>\n`);
   if (start || schlicht) h = ersetze(h, '</main>\n', `</main>\n<footer class="band ende">${rechtliches(pfad)}</footer>\n`);
-  return ersetze(h, '</body>', ['daten', 'basis', 'seite'].map(d => `<script src="${pfad}js/${d}.js"></script>\n`).join('') + '</body>').replace(/\n{2,}/g, '\n');
+  return ersetze(h, '</body>', ['daten', 'basis', 'seite', ...(h.includes('data-kochen') ? ['kochen'] : [])].map(d => `<script src="${pfad}js/${d}.js"></script>\n`).join('') + '</body>').replace(/\n{2,}/g, '\n');
 }
 const mitPfad = (pfad, code) => { welt.WEG = pfad; return tu(`PFAD = WEG; ${code}`); };
 

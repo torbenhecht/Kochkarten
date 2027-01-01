@@ -5,21 +5,24 @@ const optionen = o => Object.entries(o).map(([v, n]) => `<option value="${esc(v)
 
 /* ---------- Speicher ----------
    Ausgangspunkt sind die Karten aus karten.js. Neue, geänderte und gelöschte Karten merkt sich der Browser,
-   sodass sich jede Karte bearbeiten und löschen lässt. */
+   sodass sich jede Karte bearbeiten und löschen lässt. Karten, Sets und Entwürfe liegen in der Ablage (speicher.js). */
 const SPEICHER = 'kochkarten.eigene.v1';
 const GELOESCHT = 'kochkarten.geloescht.v1';
 let speicherOk = true;
 function ladeEigene() {
-  try { geaendert = JSON.parse(localStorage.getItem(SPEICHER) || '[]').map(pruefe).filter(Boolean); }
+  try { geaendert = JSON.parse(ablage.lies(SPEICHER) || '[]').map(pruefe).filter(Boolean); }
   catch { geaendert = []; }
-  try { geloescht = JSON.parse(localStorage.getItem(GELOESCHT) || '[]').filter(id => typeof id === 'string'); }
+  try { geloescht = JSON.parse(ablage.lies(GELOESCHT) || '[]').filter(id => typeof id === 'string'); }
   catch { geloescht = []; }
 }
 function speichere() {
-  try { localStorage.setItem(SPEICHER, JSON.stringify(geaendert)); localStorage.setItem(GELOESCHT, JSON.stringify(geloescht)); speicherOk = true; }
+  try { ablage.schreibe(SPEICHER, JSON.stringify(geaendert)); ablage.schreibe(GELOESCHT, JSON.stringify(geloescht)); speicherOk = true; }
   catch { speicherOk = false; }
   return speicherOk;
 }
+/* Die Ablage schreibt im Hintergrund und meldet sich, wenn etwas nicht geklappt hat */
+ablage.beiFehler = () => { speicherOk = false; maleVerwaltung(); melde('Das wurde nicht gespeichert, der Speicher im Browser ist voll oder gesperrt. Sichere deine Rezepte jetzt mit „Als Datei speichern“.'); };
+ablage.beiErfolg = () => { if (!speicherOk) { speicherOk = true; maleVerwaltung(); } };
 function uebernimm(k) { // neue Karte vorn einreihen, bestehende ersetzen
   const i = geaendert.findIndex(a => a.id === k.id);
   if (i < 0) geaendert.unshift(k); else geaendert[i] = k;
@@ -33,7 +36,7 @@ function loesche(id) { // gibt eine Funktion zurück, die das Löschen rückgän
   return () => { geloescht = geloescht.filter(x => x !== id); if (k) geaendert.splice(i, 0, k); speichere(); };
 }
 maleVerwaltung = () => {
-  $('#status').textContent = speicherOk ? 'Neue und geänderte Karten liegen nur in diesem Browser. Mit der Datei rezepte.json bringst du sie auf die Website und auf andere Geräte.'
+  $('#status').textContent = ablage.gesperrt ? 'Deine Karten konnten gerade nicht geladen werden. Sie sind noch da: Schließe andere Tabs mit Kochkarten und lade die Seite neu.' : speicherOk ? 'Neue und geänderte Karten liegen nur in diesem Browser. Mit der Datei rezepte.json bringst du sie auf die Website und auf andere Geräte.'
     : 'Dieser Browser kann gerade nichts speichern. Speichere deine Rezepte als Datei, bevor du die Seite schließt.';
   $('#sichern').hidden = !sets.length && !geaendert.length && !geloescht.length && ![zGeaendert, zGeloescht, eGeaendert, eGeloescht, sGeaendert, sGeloescht, rGeaendert, rGeloescht, tGeaendert, tGeloescht].some(l => l.length);
 };
@@ -131,8 +134,8 @@ async function nimmBild(datei) {
 
 /* ---------- Sets anlegen und bearbeiten ---------- */
 const SETSPEICHER = 'kochkarten.sets.v1', COVER_MAX = 900;
-function ladeSets() { try { sets = JSON.parse(localStorage.getItem(SETSPEICHER) || '[]').map(pruefeSet).filter(Boolean); } catch { sets = []; } }
-function speichereSets() { try { localStorage.setItem(SETSPEICHER, JSON.stringify(sets)); return true; } catch { return false; } }
+function ladeSets() { try { sets = JSON.parse(ablage.lies(SETSPEICHER) || '[]').map(pruefeSet).filter(Boolean); } catch { sets = []; } }
+function speichereSets() { try { ablage.schreibe(SETSPEICHER, JSON.stringify(sets)); return true; } catch { return false; } }
 let setEntwurf = null, setSchritt = 1; // setSchritt: 1 = Basisdaten, 2 = Karten
 const leeresSet = () => ({ name: '', text: '', rubrik: offeneRubrik(), bild: '', titel: false, grund: SET_GRUND, schrift: SET_SCHRIFT, karten: [] });
 function oeffneSet(e) {
@@ -504,9 +507,9 @@ function verlasseAblauf() { // z. B. mit der Zurück-Taste: Entwurf bleibt liege
 }
 const ENTWURFSPEICHER = 'kochkarten.entwuerfe.v1'; let entwurfUhr;
 function leseEntwuerfe() {
-  try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(ENTWURFSPEICHER)) || {}).filter(([k, e]) => { const [was, id] = k.split(':'); return Object.hasOwn(ABLAUF, was) && (id === 'neu' || ABLAUF[was].finde(id)) && typeof e?.name === 'string' && (was === 'set' || Object.hasOwn(ARTEN, e.cat)); })); } catch { return {}; }
+  try { return Object.fromEntries(Object.entries(JSON.parse(ablage.lies(ENTWURFSPEICHER)) || {}).filter(([k, e]) => { const [was, id] = k.split(':'); return Object.hasOwn(ABLAUF, was) && (id === 'neu' || ABLAUF[was].finde(id)) && typeof e?.name === 'string' && (was === 'set' || Object.hasOwn(ARTEN, e.cat)); })); } catch { return {}; }
 }
-function sichereEntwuerfe(l) { try { if (Object.keys(l).length) localStorage.setItem(ENTWURFSPEICHER, JSON.stringify(l)); else localStorage.removeItem(ENTWURFSPEICHER); } catch { } }
+function sichereEntwuerfe(l) { const text = Object.keys(l).length ? JSON.stringify(l) : null; try { if (text !== ablage.lies(ENTWURFSPEICHER)) ablage.schreibe(ENTWURFSPEICHER, text); } catch { } }
 function schreibeEntwurf() {
   clearTimeout(entwurfUhr); if (!ablauf) return; const l = leseEntwuerfe(), k = `${ablauf.was}:${ablauf.id}`;
   if (istGeaendert()) l[k] = ABLAUF[ablauf.was].stand(); else delete l[k];
@@ -823,4 +826,6 @@ $('#datei').addEventListener('change', e => { ladeSicherung(e.target.files[0]); 
 $('#ern').innerHTML = ernaehrungsWahl();
 ladeEigene(); ladeSets();
 maleSammlung(); maleSets();
-zeigeAnsicht();
+zeigeAnsicht(); setzeKochenFort();
+if (ablage.gesperrt) melde('Deine Karten konnten gerade nicht geladen werden. Schließe andere Tabs mit Kochkarten und lade die Seite neu.');
+else if (geaendert.length && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => { }); // bittet den Browser, die Karten nie von selbst zu löschen (Firefox würde nachfragen)

@@ -1,0 +1,322 @@
+/* Kochmodus: füllt den ganzen Bildschirm, große Schrift und große Knöpfe */
+
+.kochen {
+  --koch: clamp(25px, 2.2vw + 17px, 46px); /* Schritt, aus einem Meter Entfernung lesbar */
+
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .btn.dunkel {
+    background: var(--ink);
+  }
+
+  .btn.hell,
+  .zu {
+    background: var(--weiss-knopf);
+    color: var(--ink);
+
+    &:hover {
+      background: var(--weiss-hover);
+      filter: none;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+}
+
+.ko-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: calc(var(--sp-2) + var(--oben)) var(--seitenrand) var(--sp-2);
+
+  div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  h1 {
+    overflow: hidden;
+    font-size: var(--fs-titel-s);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  p {
+    font-size: var(--fs-klein);
+  }
+}
+
+/* ein Strich je Schritt */
+.ko-weg {
+  display: flex;
+  gap: var(--sp-05);
+  padding-inline: var(--seitenrand);
+
+  span {
+    flex: 1;
+    height: var(--sp-05);
+    border-radius: var(--radius-rund);
+    background: color-mix(in srgb, var(--main) 40%, var(--bg));
+
+    &.an {
+      background: var(--main);
+    }
+  }
+}
+
+.ko-inhalt {
+  flex: 1;
+  min-height: 0;
+  padding: var(--sp-4) var(--seitenrand);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.ko-schritt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  max-width: 980px;
+}
+
+.ko-text {
+  max-width: none;
+  font-size: var(--koch);
+  line-height: 1.35;
+  text-wrap: pretty;
+  hyphens: auto;
+  overflow-wrap: break-word;
+
+  &.mittel {
+    font-size: calc(var(--koch) * 0.88);
+  }
+
+  &.lang {
+    font-size: max(22px, calc(var(--koch) * 0.74));
+  }
+
+  b {
+    font-weight: 600;
+  }
+}
+
+.ko-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+
+  .btn {
+    gap: var(--sp-1);
+    min-height: 56px;
+    padding-inline: var(--sp-2) var(--sp-3);
+    font-size: var(--fs-gross);
+  }
+
+  .mk {
+    --e: 2px;
+    display: block;
+  }
+}
+
+.ko-wecker {
+  flex: none;
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Zutaten des Schritts als Chips. Kräftiger als die Knöpfe, antippen lassen sie sich nicht. */
+.ko-hier {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    min-width: 0;
+    padding: var(--sp-05) var(--sp-2);
+    border-radius: var(--hoehe);
+    background: color-mix(in srgb, var(--main) 45%, var(--bg));
+    font-size: var(--fs-gross);
+    overflow-wrap: anywhere;
+  }
+
+  b {
+    font-weight: 600;
+  }
+
+  small {
+    font-size: var(--fs-klein);
+  }
+}
+
+.ko-liste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  max-width: 640px;
+
+  h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    font-size: var(--fs-titel-l);
+  }
+
+  h3 {
+    margin: 0 0 var(--sp-05);
+    font-size: var(--fs-klein);
+    font-weight: 600;
+  }
+
+  .haken {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--sp-2);
+    min-height: 52px;
+    border-bottom: 1px solid color-mix(in srgb, var(--main) 45%, var(--bg));
+    font-size: var(--fs-titel-s);
+
+    span {
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
+
+    &:has(:checked) span {
+      text-decoration: line-through;
+    }
+  }
+
+  b {
+    font-weight: 600;
+  }
+}
+
+/* laufende Timer, bei jedem Schritt zu sehen */
+.ko-timer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  max-height: 34dvh;
+  padding: 0 var(--seitenrand) var(--sp-2);
+  overflow-y: auto;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ko-uhr {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  border-radius: var(--radius-s);
+  background: var(--weiss-knopf);
+
+  button:not(.btn) {
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  > button:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--sp-1);
+    min-height: var(--hoehe);
+    padding: var(--sp-05) 0 var(--sp-05) var(--sp-2);
+    text-align: left;
+  }
+
+  b {
+    font-size: var(--fs-titel-s);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.um {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--sp-1);
+    padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+    background: var(--gelb);
+    color: var(--on);
+
+    span {
+      flex: 1 1 260px;
+    }
+
+    .btn {
+      flex: 1 1 auto;
+    }
+
+    .btn.dunkel {
+      background: var(--on);
+    }
+  }
+}
+
+.ko-fuss {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--seitenrand) max(var(--sp-2), var(--unten));
+  border-top: 2px solid color-mix(in srgb, var(--main) 45%, var(--bg));
+
+  .btn {
+    min-height: 72px;
+    font-size: var(--fs-titel-s);
+  }
+
+  [hidden] + .btn {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Handy quer: wenig Höhe, der Text geht vor */
+@media (max-height: 480px) {
+  .ko-kopf {
+    padding-block: calc(var(--sp-1) + var(--oben)) var(--sp-1);
+  }
+
+  .ko-inhalt {
+    padding-block: var(--sp-2);
+  }
+
+  .ko-fuss {
+    padding-top: var(--sp-1);
+    padding-bottom: max(var(--sp-1), var(--unten));
+
+    .btn {
+      min-height: var(--hoehe);
+    }
+  }
+}
