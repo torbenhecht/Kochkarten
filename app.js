@@ -16,6 +16,7 @@ function ladeEigene() {
   catch { geloescht = []; }
 }
 function speichere() {
+  ordneEin(); // Symbol und Ernährungsweise nach den Zutaten, auch bei Karten, die auf diese verweisen
   try { ablage.schreibe(SPEICHER, JSON.stringify(geaendert)); ablage.schreibe(GELOESCHT, JSON.stringify(geloescht)); speicherOk = true; }
   catch { speicherOk = false; }
   return speicherOk;
@@ -44,7 +45,7 @@ maleVerwaltung = () => {
 /* ---------- Editor ---------- */
 let liste = [], gewaehlt = null; // Zutaten im Editor und die im Fenster gewählte
 let entwurf = null, seite = 1; // seite: 1 = Basisdaten, 2 = Zutaten, 3 = Schritte
-const FELDER = { 'f-name': 'name', 'f-sub': 'sub', 'f-t': 't', 'f-x': 'x', 'f-p': 'p', 'f-sym': 'sym' };
+const FELDER = { 'f-name': 'name', 'f-sub': 'sub', 'f-t': 't', 'f-x': 'x', 'f-p': 'p' };
 const leereKarte = cat => ({ name: '', sub: '', cat: cat || 'haupt', t: '', x: '', p: '', sym: '', ern: [], ing: {}, steps: '', info: '', bild: '', breite: 0 });
 const karteFrisch = k => ({ ...structuredClone(k), ern: ernaehrung(k), info: k.info || '' });
 function oeffneKarte(e) { // füllt die Felder
@@ -65,10 +66,21 @@ function vorschauFeld(k) { // Schritt 2 zeigt nur die Zutaten, Schritt 3 nur die
   const { zutaten, zutatenTitel, schritte } = kartenTeile(k);
   return seite === 2 ? `<div class="v-feld d-zutaten" ${farbe(k.cat)}>${zutatenTitel}${zutaten || '<p>Noch keine Zutaten eingetragen.</p>'}</div>` : `<div class="v-feld" ${farbe(k.cat)}>${schritte}</div>`;
 }
+let autoStand = '';
+function maleEinordnung() { // Symbol und Ernährungsweise ergeben sich aus den Zutaten und ändern sich mit ihnen
+  const e = einordnung(entwurf), eigene = Object.entries(ERNAEHRUNG).filter(([id]) => !AUTOMATISCH.includes(id)); // zum Auswählen sind nur eigene aus den Einstellungen
+  wendeAn(entwurf, e);
+  const sym = entwurf.sym ? SYMBOLE[entwurf.sym] : '', l = [...(sym ? [symbolBild(entwurf.sym) + esc(sym)] : []), ...entwurf.ern.filter(x => AUTOMATISCH.includes(x)).map(x => ERNAEHRUNG[x].name).filter(n => !gleich(n, sym)).map(esc)].map(x => `<li class="tag">${x}</li>`).join('');
+  if (autoStand !== l) $('#f-auto').innerHTML = autoStand = l; // nur bei Änderungen, sonst liest es der Screenreader jedes Mal vor
+  $('#f-unklar').textContent = e && !e.klar ? `Bei ${e.unklar.join(', ')} ist noch nicht festgelegt, ob es vegan ist. Das geht in den Einstellungen unter „Zutaten“.` : '';
+  $('#f-auto-feld').hidden = !l && !$('#f-unklar').textContent;
+  $('#f-ern-feld').hidden = !eigene.length;
+  $('#f-ern').innerHTML = eigene.map(([id, w]) => `<button type="button" class="chip" id="fe-${id}" data-fern="${id}" aria-pressed="${entwurf.ern.includes(id)}">${esc(w.name)}</button>`).join('');
+}
 function maleEntwurf() {
+  maleEinordnung();
   const k = { ...entwurf, t: +entwurf.t || 0, x: +entwurf.x || 0, p: +entwurf.p || 0 };
   $('#f-arten').innerHTML = Object.entries(ARTEN).map(([id, name]) => `<button type="button" class="chip" id="fa-${id}" data-fart="${id}" ${farbe(id)} aria-pressed="${k.cat === id}">${name}</button>`).join('');
-  $('#f-ern').innerHTML = Object.entries(ERNAEHRUNG).map(([id, e]) => `<button type="button" class="chip" id="fe-${id}" data-fern="${id}" aria-pressed="${k.ern.includes(id)}">${esc(e.name)}</button>`).join('');
   $('#vorschau').innerHTML = seite === 1 ? `<div class="karte">${vorne(k)}</div>` : vorschauFeld(k);
   for (const a of $('#vorschau').querySelectorAll('a')) a.removeAttribute('href'); // in der Vorschau nicht klickbar
   $('#f-bildweg').hidden = !k.bild; $('#f-bildwahl').textContent = k.bild ? 'Anderes Bild wählen' : 'Bild wählen';
@@ -213,7 +225,7 @@ const ESPEICHER = 'kochkarten.einheiten.v1', SSPEICHER = 'kochkarten.symbole.v1'
 const einheitName = e => e === 'Stück' ? e : EINHEITEN[e]?.[0] || e;
 function sichere(ort, geaendert, geloescht) { try { localStorage.setItem(ort, JSON.stringify({ geaendert, geloescht })); return true; } catch { return false; } }
 function speichereEinheiten() { baueEinheiten(); return sichere(ESPEICHER, eGeaendert, eGeloescht); }
-function maleSymbole() { $('#eigene-symbole').innerHTML = symbolVorlagen(); $('#f-sym').innerHTML = optionen(SYMBOLE); }
+function maleSymbole() { $('#eigene-symbole').innerHTML = symbolVorlagen(); }
 function speichereSymbole() { baueSymbole(); maleSymbole(); return sichere(SSPEICHER, sGeaendert, sGeloescht); }
 const RSPEICHER = 'kochkarten.ernaehrung.v1';
 function speichereErnaehrungen() { baueErnaehrung(); $('#ern').innerHTML = ernaehrungsWahl(); return sichere(RSPEICHER, rGeaendert, rGeloescht); }
@@ -253,7 +265,7 @@ baueEinheiten(); baueSymbole(); maleSymbole(); baueErnaehrung(); baueRubriken();
 /* ---------- Zutaten: Katalog, Liste im Editor, Auswahlfenster ---------- */
 const ZSPEICHER = 'kochkarten.zutaten.v2';
 try { [zGeaendert, zGeloescht] = leseZutaten(JSON.parse(localStorage.getItem(ZSPEICHER) || localStorage.getItem('kochkarten.zutaten.v1'))); } catch { }
-function speichereZutaten() { try { localStorage.setItem(ZSPEICHER, JSON.stringify({ geaendert: zGeaendert, geloescht: zGeloescht })); } catch { speicherOk = false; } }
+function speichereZutaten() { ordneEin(); try { localStorage.setItem(ZSPEICHER, JSON.stringify({ geaendert: zGeaendert, geloescht: zGeloescht })); } catch { speicherOk = false; } }
 function uebernimmZutat(z) {
   const i = zGeaendert.findIndex(x => x.id === z.id);
   if (i < 0) zGeaendert.push(z); else zGeaendert[i] = z;
@@ -310,13 +322,16 @@ function maleTreffer() {
   $('#z-treffer').innerHTML = `<section class="chips">${l.map(chip).join('')}</section>` + neuKnopf;
   for (const b of $('#z-filter').children) b.setAttribute('aria-pressed', b.dataset.zfilter === zFilter);
 }
+/* Auswahl, ob eine Zutat vegan ist. Bei neuen Zutaten passt sich der Vorschlag an Name und Gruppe an, bis man selbst wählt. */
+const herkunftFeld = (id, a) => `<label for="${id}">Vegan oder nicht?<select id="${id}" required><option value="">Bitte wählen</option>${Object.entries(HERKUNFT).map(([h, n]) => `<option value="${h}"${h === a ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+$('#zform').addEventListener('change', e => { if (e.target.id === 'z-herkunft') gewaehlt.a = 1; else if (e.target.id === 'z-gruppe' && !gewaehlt.a) $('#z-herkunft').value = rateHerkunft(gewaehlt.p, e.target.value); });
 /* Schritt 2: Einheit steht schon da, nur noch die Anzahl eingeben */
 function waehle(z, neu) {
   const i = liste.findIndex(x => gleich(x.p, z.p)), da = liste[i];
   gewaehlt = { ...z, i, neu };
   $('#z-titel').textContent = neu ? 'Neue Zutat' : da ? 'Anzahl ändern' : 'Wie viel?';
   $('#z-inhalt').innerHTML = `<div class="zmenge"><p class="name-gross">${esc(z.p)}</p>
-${neu ? `<label for="z-gruppe">Gruppe<select id="z-gruppe">${Object.entries(GRUPPEN).map(([g, n]) => `<option value="${g}"${g === z.g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
+${neu ? `<label for="z-gruppe">Gruppe<select id="z-gruppe">${Object.entries(GRUPPEN).map(([g, n]) => `<option value="${g}"${g === z.g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${herkunftFeld('z-herkunft', rateHerkunft(z.p, z.g))}` : ''}
 <div class="paar"><label for="z-anzahl">Anzahl<input id="z-anzahl" inputmode="decimal" autocomplete="off" placeholder="z. B. 2" value="${esc(da ? da.m : '')}"></label><label for="z-einheit">Einheit<select id="z-einheit">${neu ? optionen(Object.fromEntries(Object.keys(EINHEITEN).map(e => [e, einheitName(e)]))) : einheitenWahl(z.u, da ? da.e : z.u[0])}</select></label></div>
 <p class="klein">Ohne Anzahl steht nur der Name auf der Karte.</p></div>`;
   $('#z-fuss').innerHTML = `<p></p><button class="btn hell" type="button" id="z-zurueck">Zurück</button><button class="btn dunkel" type="submit">${da ? 'Übernehmen' : 'Hinzufügen'}</button>`;
@@ -330,10 +345,10 @@ function neueZutat() {
 $('#zform').addEventListener('submit', e => {
   e.preventDefault();
   if (!gewaehlt) { const q = $('#z-suche').value.trim(), l = treffer(); if (q) { const z = findeZutat(q) || l[0]; z ? waehle(z) : neueZutat(); } return; }
-  const { i, neu, id, ...z } = gewaehlt;
+  const { i, neu, id, a, ...z } = gewaehlt;
   z.m = saubereAnzahl($('#z-anzahl').value); z.e = $('#z-einheit').value;
   if (!z.m && $('#z-anzahl').value.trim()) { $('#z-anzahl').value = ''; $('#z-anzahl').placeholder = 'Bitte eine Zahl'; return; }
-  if (neu) { z.g = $('#z-gruppe').value; z.u = [z.e]; uebernimmZutat({ id: neueId(), g: z.g, s: z.s, p: z.p, u: z.u }); }
+  if (neu) { z.g = $('#z-gruppe').value; z.u = [z.e]; uebernimmZutat({ id: neueId(), g: z.g, s: z.s, p: z.p, u: z.u, a: $('#z-herkunft').value }); }
   if (i < 0) liste.push(z); else liste[i] = { ...liste[i], m: z.m, e: z.e };
   schreibeListe(); maleListe(); maleEntwurf(); zeigeWahl(`${alsText(z)} ${i < 0 ? 'hinzugefügt' : 'übernommen'}`);
 });
@@ -444,8 +459,8 @@ const schmal = matchMedia('(max-width: 700px)'); // auf dem Handy Liste und Eint
 const BEREICHE = {
   zutaten: { name: 'Zutaten', text: 'Diese Zutaten kannst du beim Anlegen einer Karte auswählen.', neu: 'Neue Zutat', leer: ['Keine Zutat geöffnet', 'Wähle links eine Zutat aus, um sie zu ändern.'], eintraege: () => alleZutaten(), liste: zutatenZeilen, bearbeite: bearbeiteZutat, speichere: speichereZutat },
   einheiten: { name: 'Einheiten', text: 'Damit gibst du bei jeder Zutat die Menge an.', neu: 'Neue Einheit', leer: ['Keine Einheit geöffnet', 'Wähle links eine Einheit aus, um sie zu ändern.'], eintraege: () => alleEinheiten(), liste: einheitenZeilen, bearbeite: bearbeiteEinheit, speichere: speichereEinheit },
-  symbole: { name: 'Symbole', text: 'Ein Symbol zeigt oben auf der Karte, was drinsteckt.', neu: 'Neues Symbol', leer: ['Kein Symbol geöffnet', 'Wähle links ein Symbol aus, um es zu ändern.'], eintraege: () => alleSymbole(), liste: symbolZeilen, bearbeite: bearbeiteSymbol, speichere: speichereSymbol },
-  ernaehrung: { name: 'Ernährungsweisen', text: 'Damit kennzeichnest du Rezepte. Auf der Startseite kann man danach filtern.', neu: 'Neue Ernährungsweise', leer: ['Keine Ernährungsweise geöffnet', 'Wähle links eine aus, um sie zu ändern.'], eintraege: () => alleErnaehrungen(), liste: ernaehrungsZeilen, bearbeite: bearbeiteErnaehrung, speichere: speichereErnaehrung },
+  symbole: { name: 'Symbole', text: 'Ein Symbol zeigt oben auf der Karte, was drinsteckt. Welches es ist, ergibt sich aus den Zutaten. Hier änderst du Namen und Bilder.', neu: '', leer: ['Kein Symbol geöffnet', 'Wähle links ein Symbol aus, um es zu ändern.'], eintraege: () => alleSymbole(), liste: symbolZeilen, bearbeite: bearbeiteSymbol, speichere: speichereSymbol },
+  ernaehrung: { name: 'Ernährungsweisen', text: 'Auf der Startseite kann man danach filtern. Die automatischen ergeben sich aus den Zutaten, eigene wählst du auf jeder Karte aus.', neu: 'Neue Ernährungsweise', leer: ['Keine Ernährungsweise geöffnet', 'Wähle links eine aus, um sie zu ändern.'], eintraege: () => alleErnaehrungen(), liste: ernaehrungsZeilen, bearbeite: bearbeiteErnaehrung, speichere: speichereErnaehrung },
   rubriken: { name: 'Rubriken', text: 'Damit ordnest du deine Sets. Auf der Startseite werden daraus Tabs.', neu: 'Neue Rubrik', leer: ['Keine Rubrik geöffnet', 'Wähle links eine Rubrik aus, um sie zu ändern.'], eintraege: () => alleRubriken(), liste: rubrikZeilen, bearbeite: bearbeiteRubrik, speichere: speichereRubrik }
 };
 const adresse = (id, bereich = kBereich) => `#einstellungen/${bereich}` + (id ? '/' + encodeURIComponent(id) : '');
@@ -557,7 +572,7 @@ function zeigeAnsicht() {
   kOffen = null;
   if (id === 'neu' || z) b.bearbeite(z); else $('#kform').innerHTML = `<div class="leer"><strong>${b.leer[0]}</strong><span>${b.leer[1]}</span></div>`;
   $('#k-seite').classList.toggle('offen', !!kOffen);
-  $('#k-titel').textContent = b.name; $('#k-text').textContent = b.text; $('#k-neu').textContent = b.neu; $('#k-neu').href = adresse('neu');
+  $('#k-titel').textContent = b.name; $('#k-text').textContent = b.text; $('#k-neu').textContent = b.neu; $('#k-neu').hidden = !b.neu; $('#k-neu').href = adresse('neu');
   $('#k-suchfeld').hidden = kBereich !== 'zutaten';
   maleKListe();
   if (!war || wechsel) { kRoll = 0; scrollTo({ top: 0, behavior: 'instant' }); }
@@ -605,13 +620,15 @@ function zutatenZeilen() {
   const q = kSuche.trim().toLowerCase(), l = alleZutaten().filter(z => (!kFilter || (kFilter === 'immer' ? z.v : z.g === kFilter)) && (!q || z.s.toLowerCase().includes(q) || z.p.toLowerCase().includes(q))).sort((a, b) => a.p.localeCompare(b.p, 'de'));
   $('#k-anzahl').textContent = l.length === 1 ? '1 Zutat' : `${l.length} Zutaten`;
   for (const b of $('#k-filter').children) b.setAttribute('aria-pressed', b.dataset.kfilter === kFilter);
-  return l.map(z => kZeile(z, esc(z.p), (z.v ? '<b>immer da</b>' : '') + esc(z.u.map(einheitName).join(', ')))).join('') || '<p>Keine passende Zutat. Leg sie mit „Neue Zutat“ an.</p>';
+  return l.map(z => kZeile(z, esc(z.p), (herkunft(z) ? '' : '<b>vegan?</b>') + (z.v ? '<b>immer da</b>' : '') + esc(z.u.map(einheitName).join(', ')))).join('') || '<p>Keine passende Zutat. Leg sie mit „Neue Zutat“ an.</p>';
 }
 function bearbeiteZutat(z) {
   kOffen = z ? { ...z, u: [...z.u] } : { id: '', s: kSuche.trim(), p: '', g: Object.hasOwn(GRUPPEN, kFilter) ? kFilter : 'gemuese', u: ['Stück'], v: kFilter === 'immer' };
   maleFormular(z?.p, `${nameFelder(kOffen.s, kOffen.p, 'Zwiebel', 'Zwiebeln', 40)}
 <p class="klein">Die Mehrzahl kann leer bleiben, wenn es keine gibt, zum Beispiel bei Milch.</p>
 <label for="k-g">Rubrik<select id="k-g">${Object.entries(GRUPPEN).map(([g, n]) => `<option value="${g}"${g === kOffen.g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+${herkunftFeld('k-a', z ? herkunft(z) : rateHerkunft(kOffen.s, kOffen.g))}
+<p class="klein">Danach richten sich auf jeder Karte das Symbol und die Ernährungsweise.</p>
 <fieldset><legend>Passende Einheiten</legend><div class="chips" id="k-einheiten"></div></fieldset>
 <label for="k-e">Vorausgewählte Einheit<select id="k-e"></select></label>
 <div><label class="haken" for="k-v"><input type="checkbox" id="k-v"${kOffen.v ? ' checked' : ''}>Habe ich immer zu Hause</label><p class="klein">Die Zutat ist dann auf der Einkaufsliste nicht ausgewählt.</p></div>`);
@@ -623,9 +640,9 @@ function maleEinheiten() {
 }
 const kartenMit = z => alle().filter(k => leseListe(k.ing).some(x => gleich(x.p, z.p))).length;
 function speichereZutat() {
-  const name = $('#k-s').value.trim(), z = pruefeZutat({ ...kOffen, id: kOffen.id || neueId(), s: name, p: $('#k-p').value, g: $('#k-g').value, v: $('#k-v').checked });
+  const name = $('#k-s').value.trim(), z = pruefeZutat({ ...kOffen, id: kOffen.id || neueId(), s: name, p: $('#k-p').value, g: $('#k-g').value, v: $('#k-v').checked, a: $('#k-a').value });
   const doppelt = z && alleZutaten().find(x => x.id !== z.id && [x.s, x.p].some(n => gleich(n, z.s) || gleich(n, z.p)));
-  if (kFehler(!name ? 'Gib der Zutat einen Namen.' : /^[\d¼½¾⅓⅔]/.test(name) ? 'Der Name darf nicht mit einer Zahl beginnen.' : !z ? 'Wähle mindestens eine Einheit aus.' : doppelt ? `„${doppelt.p}“ gibt es schon.` : '')) return;
+  if (kFehler(!name ? 'Gib der Zutat einen Namen.' : /^[\d¼½¾⅓⅔]/.test(name) ? 'Der Name darf nicht mit einer Zahl beginnen.' : !$('#k-a').value ? 'Wähle aus, ob die Zutat vegan ist.' : !z ? 'Wähle mindestens eine Einheit aus.' : doppelt ? `„${doppelt.p}“ gibt es schon.` : '')) return;
   const alt = alleZutaten().find(x => x.id === z.id), karten = alt ? alle().map(k => [k, leseListe(k.ing)]) : [];
   uebernimmZutat(z);
   let n = 0;
@@ -700,7 +717,7 @@ function speichereSymbol() {
   fertig(`${name} gespeichert`);
 }
 /* Ernährungsweisen */
-function ernaehrungsZeilen() { return alleErnaehrungen().map(z => kZeile(z, esc(z.name), z.passt.length ? 'auch ' + esc(z.passt.map(x => ERNAEHRUNG[x].name).join(', ')) : '')).join(''); }
+function ernaehrungsZeilen() { return alleErnaehrungen().map(z => kZeile(z, esc(z.name), AUTOMATISCH.includes(z.id) ? 'automatisch' : z.passt.length ? 'auch ' + esc(z.passt.map(x => ERNAEHRUNG[x].name).join(', ')) : '')).join(''); }
 function bearbeiteErnaehrung(z) {
   kOffen = z ? { ...z, passt: [...z.passt] } : { id: '', name: '', passt: [] };
   maleFormular(z?.name, `<label for="k-s">Name<input id="k-s" maxlength="30" autocomplete="off" placeholder="z. B. Glutenfrei" value="${esc(kOffen.name)}"></label>
@@ -736,7 +753,10 @@ $('#k-filter').innerHTML = [['', 'Alle'], ...Object.entries(GRUPPEN), ['immer', 
 $('#kform').addEventListener('submit', e => { e.preventDefault(); if (kOffen) BEREICHE[kBereich].speichere(); });
 $('#k-suche').addEventListener('input', e => { kSuche = e.target.value; kFilter = ''; maleKListe(); });
 $('#k-filter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { kFilter = b.dataset.kfilter; maleKListe(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+function schlageHerkunftVor() { if (kBereich === 'zutaten' && kOffen && !kOffen.id && !kOffen.aSelbst) $('#k-a').value = rateHerkunft($('#k-s').value.trim(), $('#k-g').value); }
+$('#kform').addEventListener('input', e => { if (e.target.id === 'k-s') schlageHerkunftVor(); });
 $('#kform').addEventListener('change', e => {
+  if (e.target.id === 'k-a') kOffen.aSelbst = true; else if (e.target.id === 'k-g') schlageHerkunftVor();
   if (e.target.id === 'k-e') kOffen.u = [e.target.value, ...kOffen.u.filter(x => x !== e.target.value)];
   else if (e.target.id === 'k-datei') { nimmSymbol(e.target.files[0]); e.target.value = ''; }
 });
@@ -825,7 +845,7 @@ $('#form').addEventListener('input', e => {
 $('#f-bild').addEventListener('change', e => { nimmBild(e.target.files[0]); e.target.value = ''; });
 $('#datei').addEventListener('change', e => { ladeSicherung(e.target.files[0]); e.target.value = ''; });
 $('#ern').innerHTML = ernaehrungsWahl();
-ladeEigene(); ladeSets();
+ladeEigene(); ordneEin(); ladeSets();
 maleSammlung(); maleSets();
 zeigeAnsicht(); setzeKochenFort();
 if (ablage.gesperrt) melde('Deine Karten konnten gerade nicht geladen werden. Schließe andere Tabs mit Kochkarten und lade die Seite neu.');

@@ -105,9 +105,51 @@ function pruefeZutat(z) { // auch für ältere Einträge der Form { n, g, e }
   const s = String(z.s || z.n || '').trim().slice(0, 40), p = String(z.p || '').trim().slice(0, 40) || s, u = (Array.isArray(z.u) ? z.u : [z.e]).filter((e, i, l) => Object.hasOwn(EINHEITEN, e) && l.indexOf(e) === i);
   if (!u.length && (Array.isArray(z.u) ? z.u : [z.e]).some(Boolean)) u.push('Stück'); // nur noch gelöschte Einheiten
   const v = typeof z.v === 'boolean' ? z.v : !!katalog.find(x => x.id === z.id)?.v;
-  return s && u.length && Object.hasOwn(GRUPPEN, z.g) ? { id: typeof z.id === 'string' && z.id ? z.id.slice(0, 60) : neueId(), g: z.g, s, p, u, v } : null;
+  return s && u.length && Object.hasOwn(GRUPPEN, z.g) ? { id: typeof z.id === 'string' && z.id ? z.id.slice(0, 60) : neueId(), g: z.g, s, p, u, v, ...(Object.hasOwn(HERKUNFT, z.a) && { a: z.a }) } : null; // a: vegan, vegetarisch oder von welchem Tier
 }
 function leseZutaten(j) { // [geändert, gelöscht], aus Speicher oder Sicherung
   const l = Array.isArray(j) ? j : Array.isArray(j?.geaendert) ? j.geaendert : [];
   return [l.map(pruefeZutat).filter(Boolean), Array.isArray(j?.geloescht) ? j.geloescht.filter(imKatalog) : []];
+}
+
+/* ---------- Vegan, vegetarisch oder mit Fleisch: ergibt sich aus den Zutaten ---------- */
+const herkunftNamen = new Map(Object.entries(HERKUNFT_NAMEN).flatMap(([a, l]) => l.split(',').map(n => [n.trim().toLowerCase(), a])));
+function herkunft(z) { // '' = noch nicht festgelegt
+  if (z.a) return z.a;
+  const k = katalog.find(x => x.id === z.id);
+  for (const n of [z.s, z.p, k?.s, k?.p]) { const a = n && herkunftNamen.get(n.toLowerCase()); if (a) return a; }
+  return k || ['gemuese', 'kraeuter', 'gewuerze'].includes(z.g) ? 'vegan' : '';
+}
+/* Vorschlag für eine neue Zutat, bestätigt wird er beim Speichern */
+const HERKUNFT_RATEN = [['vegan', /kokos|mandelmilch|hafermilch|sojamilch|reismilch|haferdrink|erdnussbutter|kakaobutter|vegan|pflanz/], ['tier', /gelatine|parmesan|parmigiano|grana(?!t)|pecorino|kaninchen|hase(?!l)/], ['wild', /hirsch(?!horn)|(^|\s)reh|gams|(^|\s)wild(?!reis|kräuter|lachs)/], ['meer', /garnele|muschel|krabbe|shrimp|scampi|tintenfisch|calamari|krake|hummer|austern(?!pilz)/],
+  ['fisch', /fisch|lachs|forelle|sardelle|sardine|hering|makrele|dorsch|zander|karpfen/], ['ente', /(^|\s)ente|barbarie/], ['huhn', /huhn|hühn|hähnchen|pute|truthahn|gans(?!z)|gäns/], ['schaf', /lamm|hammel/], ['rind', /rind(?!e(?!\p{L}))|kalb|ochse|tafelspitz/u], ['schwein', /schwein|speck|schinken|salami|wurst|bacon|pancetta|guanciale|faschiert|hackfleisch/],
+  ['blatt', /milch|butter|käse|joghurt|quark|topfen|sahne|rahm|obers|schmand|crème|creme|kefir|skyr|mayo|honig|schoko|(^|\s)eier|(^|\s)(ei|eier|eigelb|eiweiß)(?!\p{L})/u]];
+function rateHerkunft(name, g) { // lieber keinen Vorschlag als einen falschen
+  const n = name.toLowerCase(), da = findeZutat(name), muster = HERKUNFT_RATEN.find(([, m]) => m.test(n));
+  return da ? herkunft(da) : herkunftNamen.get(n) || (muster ? muster[0] : /brühe|fond|suppe/.test(n) || !['kraeuter', 'gewuerze', 'getreide', 'fluessig', 'vorrat'].includes(g) ? '' : 'vegan');
+}
+
+const AUTOMATISCH = ['vegan', 'vegetarisch', 'pescetarisch', 'lowcarb', 'protein']; // ergeben sich aus Zutaten und Nährwerten
+const LOWCARB_GRAMM = 20; // höchstens so viele g Kohlenhydrate pro Person, nicht bei Soßen: dort isst man zu wenig davon, fast jede wäre Low-Carb
+const PROTEIN_ANTEIL = 20; // mindestens so viel Prozent der Kalorien aus Eiweiß, wie in der EU für „hoher Proteingehalt“
+/* Ordnet eine Karte mit allen verknüpften Karten ein. unklar: Zutaten ohne Angabe; wegen: Zutaten, die gegen vegan sprechen */
+function einordnung(k, finden = findeZutat) {
+  const l = [k, ...mitVerweisen(k)].flatMap(x => leseListe(x.ing)).map(z => ({ ...z, a: herkunft(finden(z.p) || { s: z.s, p: z.p, g: z.g }) }));
+  if (!l.length) return null;
+  const gramm = z => (naehrwerteVon(z.s) || naehrwerteVon(z.p))?.g[z.e] * wert(z.m) || 0, haupt = (a, b) => (b.g === 'fleisch') - (a.g === 'fleisch') || gramm(b) - gramm(a);
+  const fleisch = l.filter(z => z.a && !['vegan', 'blatt', 'fisch', 'meer'].includes(z.a)).sort(haupt), fisch = l.filter(z => z.a === 'fisch' || z.a === 'meer').sort(haupt), milch = l.filter(z => z.a === 'blatt');
+  const unklar = [...new Set(l.filter(z => !z.a).map(z => z.p))], wegen = [...new Set([...fleisch, ...fisch, ...milch].map(z => z.p))];
+  const sym = fleisch.length ? (fleisch.find(z => z.a !== 'tier') || { a: '' }).a : fisch.length ? fisch[0].a : milch.length ? 'blatt' : 'vegan';
+  const n = naehrwerte(k, l), werte = +k.p > 0 && n.kcal && !n.fehlt.length ? { kh: n.kh, protein: n.eiweiss * 400 / n.kcal } : null; // ohne Personenzahl oder mit Lücken keine Angabe
+  return { klar: !unklar.length || !!fleisch.length, unklar, wegen, sym: Object.hasOwn(SYMBOLE, sym) ? sym : '', ern: fleisch.length ? [] : [fisch.length ? 'pescetarisch' : milch.length ? 'vegetarisch' : 'vegan'],
+    werte, naehr: werte ? [...(werte.kh <= LOWCARB_GRAMM && k.cat !== 'sosse' ? ['lowcarb'] : []), ...(werte.protein >= PROTEIN_ANTEIL ? ['protein'] : [])] : [] };
+}
+function wendeAn(k, e) { // solange eine Zutat nicht eingeordnet ist, lieber keine Angabe als eine falsche
+  const neu = [...ernaehrung(k).filter(x => !AUTOMATISCH.includes(x)), ...(e?.klar ? e.ern : []), ...(e?.naehr || [])];
+  k.ern = Object.keys(ERNAEHRUNG).filter(x => neu.includes(x));
+  k.sym = e?.klar ? e.sym : '';
+}
+function ordneEin() { // alle Karten, nach jeder Änderung an Karten oder Zutaten
+  const nach = new Map(); for (const z of alleZutaten()) for (const n of [z.p, z.s]) if (!nach.has(n.toLowerCase())) nach.set(n.toLowerCase(), z);
+  for (const k of alle()) wendeAn(k, einordnung(k, n => nach.get(n.trim().toLowerCase())));
 }

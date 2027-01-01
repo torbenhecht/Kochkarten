@@ -2,6 +2,27 @@
  "kochkarten": 1,
  "karten": [
   {
+   "id": "e-myd0ddo8fv3jx",
+   "name": "Spaghetti",
+   "sub": "mit Bolognese",
+   "cat": "haupt",
+   "t": 0,
+   "x": 0,
+   "p": 6,
+   "sym": "rind",
+   "ern": [
+    "protein"
+   ],
+   "ing": {
+    "getreide": "500 g Spaghetti"
+   },
+   "steps": "[Bolognese] zubereiten.\nSpaghetti nach Packungsanleitung im Salzwasser kochen.",
+   "info": "",
+   "bild": "",
+   "breite": 0,
+   "dreh": 0
+  },
+  {
    "id": "e-myamcgr7axe7o",
    "name": "Beluga-Linsen",
    "sub": "mit Hiziki-Algen",
@@ -35,10 +56,12 @@
    "p": 4,
    "sym": "blatt",
    "ern": [
-    "vegetarisch"
+    "vegetarisch",
+    "lowcarb"
    ],
    "ing": {
     "gemuese": "1 kg Spinat",
+    "fluessig": "2 EL Olivenöl",
     "gewuerze": "1 Prise Pfeffer\n1 Prise Salz"
    },
    "steps": "Die [Béchamel Sauce] zubereiten.\nDen Spinat fein hacken und portionsweise in eine erhitzte Pfanne mit Olivenöl 2–3 Minuten garen, bis er zusammenfällt.\nDie Béchamelsauce unter den Spinat rühren und mit Salz und Pfeffer abschmecken.",
@@ -57,7 +80,7 @@
    "p": 4,
    "sym": "meer",
    "ern": [
-    "mediterran"
+    "pescetarisch"
    ],
    "ing": {
     "fleisch": "200 g Gekochte Miesmuscheln",
@@ -68,7 +91,7 @@
     "kraeuter": "½ Bund Petersilie",
     "gewuerze": "1 Blatt Lorbeerblätter\n1½ TL Salz\n¼ TL Weißer Pfeffer"
    },
-   "steps": "Kartoffeln ca. 20 Minuten kochen. Währenddessen Zwiebel, Sellerie und Knoblauch grob würfeln.\nDas gewürfelte Gemüse anschließend im Bratöl ca. 4 Minuten glasig anbraten. Butter zugeben, Mehl einrühren und 1 Minute anschwitzen. Milch und Fond nach und nach unterrühren, bis die Sauce eindickt.\nLorbeerblatt, Salz und Pfeffer zugeben und bei niedriger Hitze ca. 20 Minuten köcheln lassen. Lorbeerblatt entfernen und pürieren.\nGekochte Kartoffeln würfeln, mit Sahne und Muscheln unterrühren und kurz aufkochen.\nMit Speck und fein gehackter Petersilie servieren.",
+   "steps": "Kartoffeln ca. 20 Minuten kochen. Währenddessen Zwiebel, Sellerie und Knoblauch grob würfeln.\nDas gewürfelte Gemüse anschließend im Rapsöl ca. 4 Minuten glasig anbraten. Butter zugeben, Mehl einrühren und 1 Minute anschwitzen. Milch und Fond nach und nach unterrühren, bis die Sauce eindickt.\nLorbeerblatt, Salz und Pfeffer zugeben und bei niedriger Hitze ca. 20 Minuten köcheln lassen. Lorbeerblatt entfernen und pürieren.\nGekochte Kartoffeln würfeln, mit Sahne und Muscheln unterrühren und kurz aufkochen.\nMit fein gehackter Petersilie servieren.",
    "info": "",
    "bild": "",
    "breite": 0,
@@ -105,7 +128,7 @@
    "cat": "backen",
    "t": 20,
    "x": 10,
-   "p": 4,
+   "p": 6,
    "sym": "blatt",
    "ern": [
     "vegetarisch"
@@ -132,7 +155,7 @@
    "cat": "backen",
    "t": 30,
    "x": 50,
-   "p": 4,
+   "p": 8,
    "sym": "blatt",
    "ern": [
     "vegetarisch"
@@ -169,31 +192,7 @@
     "kraeuter": "1 Bund Koriander",
     "gewuerze": "1 TL Paprika Edelsüß\n1 TL Kreuzkümmel\n2 TL Salz"
    },
-   "steps": "Auberginen waschen, halbieren und das Fruchtfleisch kreuzförmig einschneiden. Die halbierten Auberginen auf ein Backblech legen, mit Olivenöl einpinseln.\n45 Minuten bei 220 Grad im Backofen backen.\nAnschließend das Fruchtfleisch lösen und in einer Schüssel sammeln. Koriander auf einem Brett fein hacken. Paprikapulver, Kreuzkümmel, Zitronensaft, Tahin, Apfeldicksaft, die gepressten Knoblauchzehe sowie Salz und etwas Fruchtfleisch mixen. Alles mit einer Gabel zerdrücken, vermengen und mit frischer Koriander, Sesam und Granatapfelkernen servieren.",
-   "info": "",
-   "bild": "",
-   "breite": 0,
-   "dreh": 0
-  },
-  {
-   "id": "e-mya4ehv6b24hb",
-   "name": "Quark",
-   "sub": "mit Leinöl",
-   "cat": "fruehstueck",
-   "t": 10,
-   "x": 0,
-   "p": 4,
-   "sym": "blatt",
-   "ern": [
-    "vegetarisch"
-   ],
-   "ing": {
-    "gemuese": "1 Banane\n1 Apfel\n1 Khaki\n1 Orange",
-    "milch": "500 g Magerquark",
-    "vorrat": "2 EL Leinsamen\n2 EL Hanfsamen\n2 EL Kürbiskerne",
-    "fluessig": "100 ml Wasser\n4 EL Leinöl"
-   },
-   "steps": "Leinsamen, Kürbiskerne und Hanfsamen fein mahlen.\nQuark mit einem Schneebesen glatt rühren. Das Wasser langsam hinzufügen und anschließend das Leinöl unterrühren.\nAlle Früchte in kleine Würfel schneiden und dekorativ auf einem Teller anrichten.\nDie Früchte können nach Belieben ausgewählt und je nach Saison variiert werden.",
+   "steps": "Auberginen waschen, halbieren und das Fruchtfleisch kreuzförmig einschneiden. Die halbierten Auberginen auf ein Backblech legen, mit Olivenöl einpinseln.\n45 Minuten bei 220 Grad im Backofen backen.\nAnschließend das Fruchtfleisch lösen und in einer Schüssel sammeln. Koriander auf einem Brett fein hacken. Paprikapulver, Kreuzkümmel, Zitronensaft, Sesampaste, Apfeldicksaft, die gepressten Knoblauchzehe sowie Salz und etwas Fruchtfleisch mixen. Alles mit einer Gabel zerdrücken, vermengen und mit frischer Koriander, Sesam und Granatapfelkernen servieren.",
    "info": "",
    "bild": "",
    "breite": 0,
@@ -231,7 +230,9 @@
    "x": 30,
    "p": 4,
    "sym": "rind",
-   "ern": [],
+   "ern": [
+    "protein"
+   ],
    "ing": {
     "fleisch": "1 kg Hackfleisch vom Rind",
     "gemuese": "2 Zwiebeln\n2 Knoblauchzehen",
@@ -246,30 +247,6 @@
    "dreh": 0
   },
   {
-   "id": "bechamel",
-   "name": "Béchamel Sauce",
-   "sub": "",
-   "cat": "sosse",
-   "t": 15,
-   "x": 0,
-   "p": 4,
-   "sym": "blatt",
-   "ern": [
-    "vegetarisch",
-    "kinder"
-   ],
-   "ing": {
-    "milch": "4 Tassen Milch\n5 EL Butter",
-    "getreide": "¼ Tasse Allzweckmehl",
-    "gewuerze": "2 TL Salz\n½ TL Muskat"
-   },
-   "steps": "Milch in einem Topf erhitzen, bis kurz vor dem Kochen.\nButter in einem mittelgroßen Topf bei mittlerer Hitze erwärmen, bis sie geschmolzen ist. Nach und nach Mehl hinzufügen und glatt rühren. Die Mischung 2–3 Minuten kochen lassen und dabei gut beobachten, damit sie nicht anbrennt. Die heiße Milch unter ständigem Rühren in Portionen von jeweils ½ Tasse zur Buttermischung geben. Unter ständigem Rühren 12 Minuten kochen lassen. Hitze ausschalten. Mit Salz und Muskatnuss würzen.",
-   "info": "",
-   "bild": "bilder/bechamel.webp",
-   "breite": 55,
-   "dreh": 0
-  },
-  {
    "id": "e-my7o5sc9d4vzj",
    "name": "Entenbrust",
    "sub": "mit Orangensauce",
@@ -277,7 +254,7 @@
    "t": 25,
    "x": 20,
    "p": 4,
-   "sym": "huhn",
+   "sym": "ente",
    "ern": [],
    "ing": {
     "fleisch": "600 g Entenbrustfilet",
@@ -299,7 +276,7 @@
    "t": 20,
    "x": 0,
    "p": 4,
-   "sym": "vegan",
+   "sym": "blatt",
    "ern": [
     "vegetarisch"
    ],
@@ -315,15 +292,65 @@
    "dreh": 0
   },
   {
+   "id": "e-mya4a3x7n2y3n",
+   "name": "Quark",
+   "sub": "mit Leinöl",
+   "cat": "fruehstueck",
+   "t": 10,
+   "x": 0,
+   "p": 4,
+   "sym": "blatt",
+   "ern": [
+    "vegetarisch",
+    "protein"
+   ],
+   "ing": {
+    "gemuese": "2 EL Hanfsamen\n1 Banane\n1 Apfel\n½ Papaya\n1 Khaki\n1 Orange",
+    "milch": "500 g Magerquark",
+    "vorrat": "2 EL Kürbiskerne\n2 EL Leinsamen",
+    "fluessig": "4 EL Leinöl\n100 ml Wasser"
+   },
+   "steps": "Leinsamen, Kürbiskerne und Hanfsamen fein mahlen.\nQuark mit einem Schneebesen glatt rühren. Das Wasser langsam hinzufügen und anschließend das Leinöl unterrühren.\nAlle Früchte in kleine Würfel schneiden und dekorativ auf einem Teller anrichten.",
+   "info": "Die Früchte können nach Belieben ausgewählt und je nach Saison variiert werden.",
+   "bild": "",
+   "breite": 0,
+   "dreh": 0
+  },
+  {
+   "id": "bechamel",
+   "name": "Béchamel Sauce",
+   "sub": "",
+   "cat": "sosse",
+   "t": 15,
+   "x": 0,
+   "p": 4,
+   "sym": "blatt",
+   "ern": [
+    "vegetarisch"
+   ],
+   "ing": {
+    "milch": "4 Tassen Milch\n5 EL Butter",
+    "getreide": "¼ Tasse Allzweckmehl",
+    "gewuerze": "2 TL Salz\n½ TL Muskat"
+   },
+   "steps": "Milch in einem Topf erhitzen, bis kurz vor dem Kochen.\nButter in einem mittelgroßen Topf bei mittlerer Hitze erwärmen, bis sie geschmolzen ist. Nach und nach Mehl hinzufügen und glatt rühren. Die Mischung 2–3 Minuten kochen lassen und dabei gut beobachten, damit sie nicht anbrennt. Die heiße Milch unter ständigem Rühren in Portionen von jeweils ½ Tasse zur Buttermischung geben. Unter ständigem Rühren 12 Minuten kochen lassen. Hitze ausschalten. Mit Salz und Muskatnuss würzen.",
+   "info": "",
+   "bild": "bilder/bechamel.webp",
+   "breite": 55,
+   "dreh": 0
+  },
+  {
    "id": "lasagne",
    "name": "Lasagne",
-   "sub": "",
+   "sub": "mit Bolognese",
    "cat": "haupt",
    "t": 30,
    "x": 60,
-   "p": 4,
+   "p": 6,
    "sym": "rind",
-   "ern": [],
+   "ern": [
+    "protein"
+   ],
    "ing": {
     "milch": "50 g Parmesan\n200 g Mozzarella",
     "getreide": "250 g Lasagneplatten"
@@ -471,10 +498,137 @@
    "karten": [
     "e-myalhjlktc67x"
    ]
+  },
+  {
+   "id": "set-e-mycklsss2n5n7",
+   "name": "Silvester",
+   "text": "",
+   "titel": false,
+   "rubrik": "anlaesse",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": [
+    "lasagne"
+   ]
+  },
+  {
+   "id": "set-e-myckmsqpfidc3",
+   "name": "Deutsch",
+   "text": "",
+   "titel": false,
+   "rubrik": "laender",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": []
+  },
+  {
+   "id": "set-e-myckp946wu78z",
+   "name": "Mexikanisch",
+   "text": "",
+   "titel": false,
+   "rubrik": "laender",
+   "bild": "",
+   "grund": "#1f2a52",
+   "schrift": "#fbc250",
+   "karten": []
   }
  ],
  "zutaten": {
   "geaendert": [
+   {
+    "id": "k:honig",
+    "g": "vorrat",
+    "s": "Waldhonig",
+    "p": "Waldhonig",
+    "u": [
+     "EL",
+     "TL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-my7adgfjv7b7v",
+    "g": "vorrat",
+    "s": "Akazienhonig",
+    "p": "Akazienhonig",
+    "u": [
+     "EL",
+     "Glas"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya40y767txcf",
+    "g": "fluessig",
+    "s": "Leinöl",
+    "p": "Leinöl",
+    "u": [
+     "EL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya41jmxnywsw",
+    "g": "milch",
+    "s": "Speisequark",
+    "p": "Speisequark",
+    "u": [
+     "g"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya42wsuzgt4y",
+    "g": "vorrat",
+    "s": "Kürbiskerne",
+    "p": "Kürbiskerne",
+    "u": [
+     "EL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya435vpko9ae",
+    "g": "gemuese",
+    "s": "Hanfsamen",
+    "p": "Hanfsamen",
+    "u": [
+     "EL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya43v33eu319",
+    "g": "vorrat",
+    "s": "Leinsamen",
+    "p": "Leinsamen",
+    "u": [
+     "EL"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya453gbi2wv6",
+    "g": "gemuese",
+    "s": "Papaya",
+    "p": "Papaya",
+    "u": [
+     "Stück"
+    ],
+    "v": false
+   },
+   {
+    "id": "e-mya45fo491ttm",
+    "g": "gemuese",
+    "s": "Khaki",
+    "p": "Khaki",
+    "u": [
+     "Stück"
+    ],
+    "v": false
+   },
    {
     "id": "k:zimt",
     "g": "gewuerze",
@@ -516,17 +670,6 @@
      "TL"
     ],
     "v": true
-   },
-   {
-    "id": "e-my7ae34leiprb",
-    "g": "vorrat",
-    "s": "Akazienhonig",
-    "p": "Akazienhonig",
-    "u": [
-     "EL",
-     "Stück"
-    ],
-    "v": false
    },
    {
     "id": "e-my7o4gal12psm",
@@ -625,56 +768,6 @@
     "g": "vorrat",
     "s": "Senf mittelscharf",
     "p": "Senf mittelscharf",
-    "u": [
-     "EL"
-    ],
-    "v": false
-   },
-   {
-    "id": "e-mya4eyc7b9s12",
-    "g": "gemuese",
-    "s": "Khaki",
-    "p": "Khaki",
-    "u": [
-     "Stück"
-    ],
-    "v": false
-   },
-   {
-    "id": "e-mya4fe2v8ge40",
-    "g": "vorrat",
-    "s": "Hanfsamen",
-    "p": "Hanfsamen",
-    "u": [
-     "EL"
-    ],
-    "v": false
-   },
-   {
-    "id": "e-mya4fkmi33g60",
-    "g": "vorrat",
-    "s": "Leinsamen",
-    "p": "Leinsamen",
-    "u": [
-     "EL"
-    ],
-    "v": false
-   },
-   {
-    "id": "e-mya4ftf5imdtb",
-    "g": "vorrat",
-    "s": "Kürbiskerne",
-    "p": "Kürbiskerne",
-    "u": [
-     "EL"
-    ],
-    "v": false
-   },
-   {
-    "id": "e-mya4g6geu9x8r",
-    "g": "fluessig",
-    "s": "Leinöl",
-    "p": "Leinöl",
     "u": [
      "EL"
     ],

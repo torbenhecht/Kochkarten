@@ -1,0 +1,40 @@
+/* Ofen: Zeichen der Hitzeart mit Temperatur, auf der Rezeptseite, im Druck und im Kochmodus */
+
+.ofen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+
+  b {
+    font-weight: 600;
+  }
+}
+
+.ofen-zeichen {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* unter den Zeiten */
+.d-ofen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-05) var(--sp-3);
+  margin: calc(var(--sp-1) - var(--sp-3)) 0 var(--sp-3);
+  padding: 0;
+  list-style: none;
+
+  b {
+    font-size: var(--fs-gross);
+  }
+
+  &:first-child {
+    margin-top: 0;
+  }
+}

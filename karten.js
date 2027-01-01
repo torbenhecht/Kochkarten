@@ -12,19 +12,15 @@ const ARTEN = {
 };
 
 /* Mitgelieferte Symbole. Die Zeichnungen dazu stehen in index.html (s-blatt, s-vegan, …). */
-const SYMBOLE = { '': 'Kein Symbol', blatt: 'Vegetarisch', vegan: 'Vegan', rind: 'Rind', schwein: 'Schwein', schaf: 'Schaf', huhn: 'Huhn', fisch: 'Fisch', meer: 'Meeresfrüchte' };
+const SYMBOLE = { '': 'Kein Symbol', blatt: 'Vegetarisch', vegan: 'Vegan', rind: 'Rind', schwein: 'Schwein', schaf: 'Schaf', huhn: 'Huhn', ente: 'Ente', wild: 'Wild', fisch: 'Fisch', meer: 'Meeresfrüchte' };
 
-/* Ernährungsweisen zum Auswählen und Filtern. passt: Wer danach filtert, sieht auch Karten mit diesen Angaben. */
+/* Ernährungsweisen zum Filtern. Diese fünf ergeben sich aus den Zutaten (pruefen.js), eigene wählt man auf der Karte. passt: Wer danach filtert, sieht auch Karten mit diesen Angaben. */
 const ERNAEHRUNG = {
   vegan: { name: 'Vegan' },
   vegetarisch: { name: 'Vegetarisch', passt: ['vegan'] },
   pescetarisch: { name: 'Pescetarisch', passt: ['vegan', 'vegetarisch'] },
-  lowcarb: { name: 'Low-Carb', passt: ['keto'] },
-  protein: { name: 'High-Protein' },
-  paleo: { name: 'Paleo' },
-  keto: { name: 'Keto' },
-  mediterran: { name: 'Mediterran' },
-  kinder: { name: 'Für Kinder' }
+  lowcarb: { name: 'Low-Carb' },
+  protein: { name: 'High-Protein' }
 };
 
 /* Rubriken für Sets. Auf der Startseite werden daraus Tabs, in dieser Reihenfolge. Offen ist zuerst die erste, in der ein Set ist. */
@@ -49,7 +45,7 @@ const GRUPPEN = {
 };
 
 /* Eine Karte:
-   t = Zubereitungszeit in Minuten (aktiv), x = Wartezeit in Minuten (nichts zu tun), sym = blatt (vegetarisch) | vegan | rind | schwein | schaf | huhn | fisch | meer (Meeresfrüchte) | ''
+   t = Zubereitungszeit in Minuten (aktiv), x = Wartezeit in Minuten (nichts zu tun), sym = blatt (vegetarisch) | vegan | rind | schwein | schaf | huhn | ente | wild | fisch | meer (Meeresfrüchte) | ''
    p = für wie viele Personen die Mengen gelten; weglassen, wenn unbekannt
    ern = Ernährungsweisen, mehrere möglich, z. B. ['vegetarisch', 'protein']
    ing = Zutaten je Gruppe (eine pro Zeile), steps = Schritte (einer pro Zeile)

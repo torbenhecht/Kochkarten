@@ -51,8 +51,10 @@ body {
   font: var(--fs-text) / 1.5 var(--text);
   overflow-x: clip;
 
+  /* Als Verlauf statt als Farbe: Safari nimmt beim Ziehen über den Rand sonst die Farbe von body und nicht die von html (WebKit 232272) */
   @media screen {
     min-height: 100dvh;
+    background: linear-gradient(var(--surface), var(--surface));
   }
 }
 

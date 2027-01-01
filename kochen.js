@@ -31,15 +31,22 @@ const uhrText = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].fil
    Gibt es ein Wort genau so als Zutat, zählt nur diese: „Zucker“ findet dann nicht auch „Puderzucker“. */
 const stamm = w => { w = w.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u'); return w.length > 3 ? w.replace(/(ern|en|er|n|e|(?<!s)s)$/, '') : w; };
 const ANHANG = /^(n|en)?(zeh|saft|schal|abrieb|nuss|pulv|kern|blatt|zweig|stang|knoll|wurfel|scheib|filet)$/;
+/* Andere Wörter für dieselbe Zutat. Im Text steht „Eigelb“, in der Liste „Eier“. Hier lassen sich weitere Reihen ergänzen. */
+const GLEICHES = [['Ei', 'Eigelb', 'Eigelbe', 'Eiweiß', 'Eiweiße', 'Eiklar', 'Eischnee', 'Eidotter', 'Dotter'], ['Sesampaste', 'Sesammus', 'Tahin', 'Tahini', 'Tahina'], ['Öl', 'Bratöl', 'Frittieröl', 'Speiseöl'],
+  ['Sahne', 'Schlagsahne', 'Rahm', 'Obers', 'Schlagobers'], ['Quark', 'Topfen'], ['Hackfleisch', 'Hack', 'Faschiertes'], ['Kartoffel', 'Erdapfel', 'Erdäpfel'], ['Tomate', 'Paradeiser'], ['Aubergine', 'Melanzani'],
+  ['Möhre', 'Karotte'], ['Frühlingszwiebel', 'Lauchzwiebel', 'Jungzwiebel'], ['Champignon', 'Champignons', 'Pilz'], ['Hefe', 'Germ'], ['Puderzucker', 'Staubzucker'], ['Blumenkohl', 'Karfiol'], ['Brühe', 'Bouillon', 'Suppenwürfel'], ['Muskat', 'Muskatnuss'],
+  ['Mais', 'Kukuruz'], ['Pfifferling', 'Eierschwammerl'], ['Aprikose', 'Marille'], ['Pflaume', 'Zwetschge', 'Zwetschke'], ['Rosenkohl', 'Kohlsprossen'], ['Johannisbeere', 'Ribisel'], ['Meerrettich', 'Kren']].map(l => l.map(w => stamm(w)));
 const woerter = t => t.match(/\p{Lu}\p{L}+/gu) || [];
 function zutatenIm(text, l) {
   if (/^alle zutaten/i.test(text)) return l;
   const namen = l.map(z => [...new Set([z.s, z.p].flatMap(n => woerter(n.split(/ (?:vom|von|mit|aus|in) /)[0]).map(stamm)))]), treffer = new Set();
   for (const w of new Set(woerter(text).filter(w => w.length > 3 || /^(öl|ei)$/i.test(w)).map(stamm))) {
-    const passt = n => w.startsWith(n) && ANHANG.test(w.slice(n.length)) || n.startsWith(w) && ANHANG.test(n.slice(w.length)) || w !== 'ei' && n.endsWith(w);
     if (w === 'gewurz') l.forEach((z, i) => { if (z.g === 'gewuerze') treffer.add(i); }); // „mit den Gewürzen mischen“
-    const genau = namen.some(n => n.includes(w));
-    namen.forEach((n, i) => { if (genau ? n.includes(w) : n.some(passt)) treffer.add(i); });
+    for (const x of [w, ...GLEICHES.filter(r => r.includes(w)).flat()]) { // zuerst das Wort selbst, dann die anderen Wörter dafür
+      const passt = n => x.startsWith(n) && ANHANG.test(x.slice(n.length)) || n.startsWith(x) && ANHANG.test(n.slice(x.length)) || x !== 'ei' && n.endsWith(x);
+      const genau = namen.some(n => n.includes(x)), da = namen.flatMap((n, i) => (genau ? n.includes(x) : n.some(passt)) ? [i] : []);
+      da.forEach(i => treffer.add(i)); if (da.length) break;
+    }
   }
   return l.filter((z, i) => treffer.has(i));
 }
@@ -93,9 +100,11 @@ function maleKochen(fokus = true) {
     inhalt.innerHTML = `<div class="ko-liste"><h2>Das brauchst du${personen ? `<span class="personen">${PERSON}<span class="vh">für Personen: </span>${personen}</span>` : ''}</h2><p>Hake ab, was schon bereitliegt.</p>${kochListe(z)}${!wach.geht ? '<p class="klein">Dieser Browser kann den Bildschirm nicht anlassen. Stell ihn am Gerät selbst auf eine längere Zeit.</p>' : ''}</div>`;
   } else {
     const roh = l[s - 1], text = roh.replace(/\[([^\]]+)\]/g, '$1'), zutaten = kochZutaten(k), hier = zutatenIm(text, zutaten), karten = verweise({ steps: roh }).filter(v => v.id !== k.id && !koch.stapel.some(x => x.id === v.id) && kochSchritte(v).length);
-    const mehrmals = z => l.filter(t => zutatenIm(t.replace(/[[\]]/g, ''), zutaten).includes(z)).length > 1;
+    const ofen = ofenChips(ofenFuer(l, s - 1));
+    const schonDa = new Set(l.slice(0, s - 1).flatMap(t => zutatenIm(t.replace(/[[\]]/g, ''), zutaten))), menge = z => z.m && !schonDa.has(z); // die Menge steht nur beim ersten Mal, danach ist es dieselbe Zutat
     inhalt.innerHTML = `<div class="ko-schritt"><p class="ko-text${text.length > 320 ? ' lang' : text.length > 170 ? ' mittel' : ''}">${roh.split(/\[([^\]]+)\]/).map((t, i) => i % 2 ? `<b>${esc(t)}</b>` : esc(t)).join('')}</p>
-${hier.length ? `<ul class="ko-hier" aria-label="Zutaten für diesen Schritt">${hier.map(z => `<li>${z.m ? `<b>${esc(mengeText(z))}</b> ` : ''}${esc(z.m && z.e === 'Stück' && wert(z.m) <= 1 ? z.s : z.p)}${mehrmals(z) && z.m ? ' <small>insgesamt</small>' : ''}</li>`).join('')}</ul>` : ''}
+${ofen ? `<ul class="ko-hier" aria-label="Backofen">${ofen}</ul>` : ''}
+${hier.length ? `<ul class="ko-hier" aria-label="Zutaten für diesen Schritt">${hier.map(z => `<li>${menge(z) ? `<b>${esc(mengeText(z))}</b> ` : ''}${esc(z.m && z.e === 'Stück' && wert(z.m) <= 1 ? z.s : z.p)}</li>`).join('')}</ul>` : ''}
 ${koch.f !== 1 && MENGE_IM_TEXT.test(text) ? `<p class="klein">Mengen im Text gelten für ${k.p} ${k.p === 1 ? 'Person' : 'Personen'}.</p>` : ''}
 ${karten.length ? `<div class="ko-knoepfe">${karten.map(v => `<button class="btn hell" type="button" data-kokarte="${esc(v.id)}">${mini(v)}<span>${esc(v.name)} ${koch.fertig.includes(v.id) ? 'ist fertig ✓' : 'zubereiten'}</span></button>`).join('')}</div>` : ''}
 ${zeitenIn(text).length ? `<div class="ko-knoepfe">${zeitenIn(text).map(t => { const an = koch.timer.some(x => x.id === k.id && x.s === s && x.dauer === t && !x.um); return `<button class="btn hell" type="button" data-kotimer="${t}"${an ? ' disabled' : ''}>${WECKER}<span>${an ? `${zeitText(t)} läuft` : `Timer ${zeitText(t)}`}</span></button>`; }).join('')}</div>` : ''}

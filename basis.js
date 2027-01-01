@@ -153,13 +153,106 @@ function fehltText(l) {
 /* ---------- Bausteine der Startseite ---------- */
 const faecherKarten = () => [...new Set([finde('lasagne'), finde('bechamel'), ...alle()].filter(Boolean))].slice(0, 2); // die zwei großen Karten oben
 const artenChips = art => `<button type="button" class="chip" data-art="" aria-pressed="${!art}">Alle</button>` + Object.entries(ARTEN).map(([id, name]) => `<button type="button" class="chip" data-art="${id}" ${farbe(id)} aria-pressed="${art === id}">${name}</button>`).join('');
-const ernaehrungsWahl = () => '<option value="">Ernährung: alle</option>' + Object.entries(ERNAEHRUNG).map(([id, e]) => `<option value="${id}">${esc(e.name)}</option>`).join('');
+/* benutzte: nur, wozu es Karten gibt (öffentliche Website) */
+const ernaehrungsWahl = benutzte => '<option value="">Ernährung: alle</option>' + Object.entries(ERNAEHRUNG).filter(([id]) => !benutzte || alle().some(k => passtZu(k, id))).map(([id, e]) => `<option value="${id}">${esc(e.name)}</option>`).join('');
+
+/* ---------- Ofen ----------
+   Temperatur und Hitzeart stehen nur im Text der Schritte: „Backofen auf 180 °C Ober-/Unterhitze vorheizen“, „200 °C (Umluft 180 °C)“.
+   Ohne Hitzeart im Text wird keine geraten. Öl, Milch und Kerntemperatur zählen nicht. */
+const HITZE = { // Muster zum Erkennen, Name und Zeichen wie auf dem Drehknopf
+  umluftgrill: ['Umluftgrill|(?:Um|Hei(?:ß|ss))luft-?grill(?:en)?|Grill mit Umluft', 'Umluftgrill', 'M6 5.5 8 8l2-2.5L12 8l2-2.5L16 8l2-2.5', 15],
+  beides: ['Ober-? ?(?:/|&|und|-|–|\\+) ?Unter-?hitze|O ?/ ?U(?:-?Hitze)?', 'Ober-/Unterhitze', 'M7 7h10M7 17h10'],
+  oben: ['Oberhitze', 'Oberhitze', 'M7 7h10'],
+  unten: ['Unterhitze', 'Unterhitze', 'M7 17h10'],
+  heissluft: ['Hei(?:ß|ss)luft', 'Heißluft', 'M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z', 12],
+  umluft: ['Umluft', 'Umluft', 'M7 6h10M7 18h10', 12],
+  grill: ['(?<!auf dem )(?:Backofen|Ofen)?-?Grill(?:funktion|stufe)?', 'Grill', 'M6 6.5 8 9l2-2.5L12 9l2-2.5L16 9l2-2.5']
+};
+const HITZE_IM_TEXT = new RegExp(`(?<!\\p{L})(?:${Object.entries(HITZE).map(([id, h]) => `(?<${id}>${h[0]})`).join('|')})(?!\\p{L})`, 'giu');
+const GRAD_IM_TEXT = /(?<![\d.,])(\d{2,3})(?:\s*(?:°\s*C?)?\s*(?:-|–|bis)\s*(\d{2,3}))?\s*(?:°\s*C?|Grad(?:\s+Celsius)?)(?!\p{L})/giu;
+const IM_OFEN = /(?<!\p{L})(?:im|in (?:den|einem|einen)|ins)\s+(?:\p{L}+\s+)?(?:Back)?(?:ofen|rohr)(?!\p{L})|(?<!\p{L})(?:über)?backen(?!\p{L})/iu;
+function ofenImSatz(satz) {
+  const hitze = [...satz.matchAll(HITZE_IM_TEXT)].map(m => ({ art: Object.keys(HITZE).find(h => m.groups[h]), von: m.index, bis: m.index + m[0].length }));
+  const ofen = /ofen(?!\p{L})|ofengrill|(?<!\p{L})(?:back)?rohr(?!\p{L})/iu.test(satz);
+  if (!ofen && !hitze.length && (!/vorheizen|vorgeheizt|(?<!\p{L})(?:über)?backen(?!\p{L})/iu.test(satz) || /öl(?!\p{L})|fett|fritt|pfanne|topf/iu.test(satz))) return [];
+  const grad = [...satz.matchAll(GRAD_IM_TEXT)].map(m => ({ grad: m[2] ? `${m[1]}–${m[2]}` : m[1], zahl: +m[1], von: m.index, bis: m.index + m[0].length }))
+    .filter(g => g.zahl >= 50 && g.zahl <= 320 && !/kern(?:temperatur)?[^.,;]{0,25}$/i.test(satz.slice(0, g.von)) && !/^\s*kern/i.test(satz.slice(g.bis)));
+  if (!grad.length) return ofen && hitze.length === 1 ? [{ grad: '', art: hitze[0].art }] : [];
+  const davor = (h, g) => h.bis <= g.von && /^[\s:,(]*(?:(?:auf|bei|mit|ca\.?|etwa|von)\s+)*$/i.test(satz.slice(h.bis, g.von)); // „Umluft 160 °C“
+  const danach = (h, g) => h.von >= g.bis && /^[\s:,(/]*(?:(?:mit|bei|im|auf)\s+)*$/i.test(satz.slice(g.bis, h.von)); // „160 °C Umluft“
+  for (const g of grad) {
+    const h = hitze.find(x => danach(x, g) && !(/[(,/]/.test(satz.slice(g.bis, x.von)) && grad.some(y => davor(x, y)))) || hitze.find(x => !x.weg && davor(x, g));
+    if (h) { g.art = h.art; h.weg = true; }
+  }
+  if (grad.length === 1 && hitze.length === 1) grad[0].art = hitze[0].art; // „Auf Umluft stellen und auf 160 °C vorheizen“
+  return grad.map(({ grad, art = '' }) => ({ grad, art }));
+}
+const ohneDoppelte = l => l.filter((o, i) => l.findIndex(x => x.grad === o.grad && x.art === o.art) === i);
+const ofenIn = text => ohneDoppelte(text.replace(/[[\]]/g, '').split(/(?<=[.!?;])\s+(?=\p{Lu})/u).flatMap(ofenImSatz));
+/* Ofen für Schritt s (ab 0). Steht dort nur „im vorgeheizten Ofen“, gilt die Angabe aus dem Schritt davor. */
+function ofenFuer(schritte, s) {
+  const hier = ofenIn(schritte[s]); if (hier.length || !IM_OFEN.test(schritte[s])) return hier;
+  for (let i = s - 1; i >= 0; i--) { const l = ofenIn(schritte[i]); if (l.length) return l; }
+  return [];
+}
+function ofenZeichen(art) { // ohne Hitzeart ein Ofen mit Tür
+  const [, , strich, rad] = HITZE[art] || [, , 'M3.5 8.5h17M7.5 12.5h9v4.5h-9z'];
+  const fluegel = rad ? [0, 120, 240].map(w => `<ellipse cx="12" cy="${rad - 2.3}" rx="1.3" ry="2" transform="rotate(${w} 12 ${rad})" fill="currentColor" stroke="none"/>`).join('') : '';
+  return `<svg class="ofen-zeichen" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="${strich}"/>${fluegel}</svg>`;
+}
+const ofenChips = l => l.map(o => `<li class="ofen">${ofenZeichen(o.art)}<span><span class="vh">Backofen: </span>${[o.grad && `<b>${o.grad} °C</b>`, o.art && HITZE[o.art][1]].filter(Boolean).join(' ')}</span></li>`).join('');
+
+/* ---------- Nährwerte ----------
+   Werte und Gewichte stehen in naehrwerte.js. Gerechnet wird beim Erzeugen der Website, die Datei selbst wird nicht veröffentlicht. */
+const WERTE = ['kcal', 'eiweiss', 'fett', 'gesaettigt', 'kh', 'zucker', 'ballast', 'salz'];
+let naehrListe = null;
+function naehrwerteVon(name) {
+  if (!naehrListe) {
+    naehrListe = new Map();
+    for (const z of zeilen(typeof NAEHRWERTE === 'undefined' ? '' : NAEHRWERTE)) {
+      if (z.startsWith('//')) continue;
+      const [namen, werte, gewichte] = z.split('|'), g = Object.fromEntries(gewichte.split(',').filter(x => x.trim()).map(x => { const [e, n] = x.trim().split(/\s+(?=[\d.]+$)/); return [e, +n]; }));
+      const el = g.EL; if (el) Object.assign(g, { TL: el / 3, Tasse: el * 50 / 3, ml: el / 15, l: el * 200 / 3, ...g });
+      for (const n of namen.split(',')) naehrListe.set(n.trim().toLowerCase(), { w: werte.trim().split(/\s+/).map(Number), g: { Prise: .3, ...g, g: 1, kg: 1000 } });
+    }
+  }
+  return naehrListe.get(name.toLowerCase());
+}
+/* Pro Person, mit allen verknüpften Karten. fehlt: Zutaten ohne Nährwerte oder ohne Gewicht für die Einheit, dann wird nichts angezeigt.
+   ohne: Zutaten ohne Menge, die nicht mitzählen. Unbekannte Gewürze und Kräuter fallen nicht ins Gewicht. */
+function naehrwerte(k, l = [k, ...mitZutaten(k)].flatMap(x => leseListe(x.ing))) {
+  const summe = WERTE.map(() => 0), fehlt = [], ohne = [];
+  for (const z of l) {
+    const n = naehrwerteVon(z.s) || naehrwerteVon(z.p), g = n?.g[z.e];
+    if (!z.m) ohne.push(z.p);
+    else if (g) { const t = z.m.replace(/^\D*(?=[\d¼½¾⅓⅔])/, '').split('–').map(x => wert(x)), menge = t.reduce((a, b) => a + b, 0) / t.length; n.w.forEach((w, i) => { summe[i] += w * menge * g / 100; }); }
+    else if (z.g !== 'gewuerze' && z.g !== 'kraeuter') fehlt.push(n ? `${z.p} (${z.e})` : z.p);
+  }
+  return l.length ? { ...Object.fromEntries(WERTE.map((w, i) => [w, summe[i] / (k.p || 1)])), fehlt: [...new Set(fehlt)], ohne: [...new Set(ohne)] } : null;
+}
+const gramm = n => (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)).toLocaleString('de') + ' g';
+const kcalText = n => (n < 100 ? Math.round(n) : Math.round(n / 10) * 10).toLocaleString('de', { useGrouping: false });
+/* Referenzmengen der EU für einen durchschnittlichen Erwachsenen am Tag (Verordnung 1169/2011, Anhang XIII). Sie stehen auch auf Packungen. */
+const TAGESMENGE = { kcal: 2000, eiweiss: 50, kh: 260, zucker: 90, fett: 70, gesaettigt: 20, salz: 6 };
+const WERT_NAME = { kcal: 'kcal', eiweiss: 'Eiweiß', kh: 'Kohlenhydrate', zucker: 'davon Zucker', fett: 'Fett', gesaettigt: 'davon gesättigt', ballast: 'Ballaststoffe', salz: 'Salz' };
+function naehrwertFeld(k, bearbeiten) {
+  const n = naehrwerte(k); if (!n) return '';
+  if (n.fehlt.length || !n.kcal) return bearbeiten && n.fehlt.length ? `<section class="d-werte"><h2>Nährwerte</h2><p class="klein">Werden noch nicht angezeigt. Es fehlen Angaben in naehrwerte.js für: ${esc(n.fehlt.join(', '))}.</p></section>` : '';
+  const text = w => w === 'kcal' ? kcalText(n.kcal) : gramm(n[w]), anteil = w => TAGESMENGE[w] && k.p ? Math.round(n[w] / TAGESMENGE[w] * 100) : null, mit = mitZutaten(k).map(v => v.name);
+  const ring = w => `<li>${anteil(w) === null ? '' : `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/>${anteil(w) ? `<circle class="anteil" cx="40" cy="40" r="36" pathLength="100" stroke-dasharray="${Math.min(100, anteil(w))} 100"/>` : ''}</svg>`}<b>${text(w)}</b><span>${WERT_NAME[w].replace('davon ', '')}</span></li>`;
+  const titel = `Nährwerte ${k.p ? 'pro Person' : 'insgesamt'}`;
+  return `<section class="d-werte"><div class="w-kopf"><h2>${titel}</h2><button class="link" type="button" data-werte aria-haspopup="dialog" aria-label="Alle Nährwerte anzeigen">Alle anzeigen</button></div>
+<ul class="ringe">${['kcal', 'eiweiss', 'kh', 'zucker', 'fett', 'salz'].map(ring).join('')}</ul>
+<dialog class="werte" id="werte" aria-labelledby="w-titel"><div class="ed-kopf"><h2 id="w-titel">${titel}</h2><button class="zu" type="button" data-zu aria-label="Schließen">${KREUZ}</button></div><div class="w-inhalt"><table><thead><tr><th scope="col"><span class="vh">Nährwert</span></th><th scope="col">${k.p ? 'pro Person' : 'insgesamt'}</th>${k.p ? '<th scope="col">Anteil am Tag</th>' : ''}</tr></thead><tbody>${Object.keys(WERT_NAME).map(w => `<tr${WERT_NAME[w].startsWith('davon') ? ' class="teil"' : ''}><th scope="row">${w === 'kcal' ? 'Energie' : WERT_NAME[w]}</th><td>${text(w)}${w === 'kcal' ? ' kcal' : ''}</td>${k.p ? `<td>${anteil(w) === null ? '–' : anteil(w) + ' %'}</td>` : ''}</tr>`).join('')}</tbody></table>
+<p class="klein">${k.p ? 'Der Ring zeigt den Anteil an der Referenzmenge für einen durchschnittlichen Erwachsenen (8400 kJ/2000 kcal) am Tag. ' : ''}Aus den rohen Zutaten berechnet${mit.length ? `, mit ${esc(mit.join(' und '))}` : ''}. Die Werte sind Richtwerte und nicht für medizinische Zwecke gedacht.${n.ohne.length ? ` Ohne Menge und deshalb nicht dabei: ${esc(n.ohne.join(', '))}.` : ''} Daten: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel 4.0.</p></div></dialog></section>`;
+}
 
 /* ---------- Rezeptseite ---------- */
 function kartenTeile(k, wahl) { // Bausteine für Rezeptseite, Vorschau im Editor und A4-Blatt
   const bezug = (t, l) => l.length ? `<section class="d-bezug"><h2>${t}</h2><div class="chips">${l.map(a => `<a class="chip" href="${esc(link(a))}">${mini(a)}${esc(a.name)}</a>`).join('')}</div></section>` : '';
   const zutaten = zutatenHtml(k, wahl);
-  const zeiten = k.t || k.x ? `<section class="d-zeit">${zeitbalken(k)}<p>${k.t ? `<span class="aktiv"><b>${dauer(k.t).join(' ')}</b> Zubereitungszeit</span>` : ''}${k.x ? `<span class="warten"><b>${dauer(k.x).join(' ')}</b> Wartezeit</span>` : ''}</p></section>` : '';
+  const ofen = ofenChips(ohneDoppelte(zeilen(k.steps).flatMap(ofenIn)));
+  const zeiten = (k.t || k.x ? `<section class="d-zeit">${zeitbalken(k)}<p>${k.t ? `<span class="aktiv"><b>${dauer(k.t).join(' ')}</b> Zubereitungszeit</span>` : ''}${k.x ? `<span class="warten"><b>${dauer(k.x).join(' ')}</b> Wartezeit</span>` : ''}</p></section>` : '') + (ofen && `<ul class="d-ofen" aria-label="Backofen">${ofen}</ul>`);
   return {
     zeiten, zutaten, bezug,
 zutatenTitel: `<div class="z-kopf"><h2>Zutaten</h2>${k.p ? `<span class="personen">${PERSON}<span class="vh">für Personen: </span>${wahl?.personen || k.p}</span>` : ''}</div>`,
@@ -194,6 +287,7 @@ function rezeptSeite(k, knoepfe = '', ende = '') {
   </div>
   <div class="d-rechts">
     ${zeiten}${schritte}
+    ${naehrwertFeld(k, !!knoepfe)}
     ${bezug('Steckt in', steckt)}${bezug('In diesen Sets', sets.filter(s => s.karten.includes(k.id)))}
   </div>
 </div>

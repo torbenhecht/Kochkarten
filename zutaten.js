@@ -169,3 +169,22 @@ Tomatensugo: ml, Glas
 Walnüsse: g
 Zucker: g, EL, TL, Prise *`
 };
+
+/* Ist eine Zutat vegan, vegetarisch oder von welchem Tier? Daraus ergeben sich auf jeder Karte das Symbol und Vegan, Vegetarisch und Pescetarisch.
+   Festlegen lässt es sich je Zutat in den Einstellungen. Hier steht, was ohne eigene Angabe gilt: Zutaten von oben, die nicht genannt sind, zählen als vegan. */
+const HERKUNFT = {
+  vegan: 'Vegan', blatt: 'Vegetarisch, nicht vegan (Milch, Ei, Honig)', fisch: 'Fisch', meer: 'Meeresfrüchte', rind: 'Rind', schwein: 'Schwein',
+  schaf: 'Lamm oder Schaf', huhn: 'Huhn, Pute oder anderes Geflügel', ente: 'Ente', wild: 'Wild (Hirsch, Reh, Wildschwein)', tier: 'Sonst nicht vegetarisch (Gelatine, Parmesan, Kaninchen)'
+};
+const HERKUNFT_NAMEN = {
+  blatt: `Butter, Crème fraîche, Ei, Feta, Frischkäse, Gouda, Mascarpone, Milch, Mozzarella, Naturjoghurt, Quark, Speisequark, Magerquark, Ricotta, Sahne, Schmand, geriebener Käse, Honig, Akazienhonig, Schokolade, Zartbitterschokolade`,
+  fisch: `Kabeljau, Lachsfilet, Thunfisch, Fischfond`,
+  meer: `Garnelen, Gekochte Miesmuscheln`,
+  rind: `Hackfleisch vom Rind, Rindfleisch, Rinderbrühe`,
+  schwein: `Bratwurst, gemischtes Hackfleisch, Schinken, Schweinefleisch, Speck`,
+  schaf: `Lammfleisch`,
+  huhn: `Hähnchenbrust, Hähnchenschenkel, Hühnerbrühe, Putenbrust`,
+  ente: `Entenbrustfilet`,
+  tier: `Parmesan`, // wird mit Lab vom Kalb gemacht
+  vegan: `Sesampaste, Balsamessig, Senf mittelscharf, Hanfsamen, Leinsamen, Kürbiskerne, Leinöl, Sesam, Apfeldicksaft, Margarine, Mandeln gerieben, Puderzucker, Sauerkirschen, Weizenmehl, Trockenhefe, Sonnenblumenöl, Knoblauchöl, Orangensaft, Rapsöl, Beluga Linsen, Tamari`
+};

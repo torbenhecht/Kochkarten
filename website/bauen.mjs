@@ -1,7 +1,7 @@
 /* Baut aus den Rezepten die öffentliche Website in den Ordner „oeffentlich“.
    Aufruf: node website/bauen.mjs   (GitHub macht das bei jeder Änderung selbst, siehe ANLEITUNG.md)
 
-   Zutaten:   index.html als Vorlage, karten.js und zutaten.js als Ausgangspunkt, daten/rezepte.json mit deinen Änderungen
+   Zutaten:   index.html als Vorlage, karten.js, zutaten.js und naehrwerte.js als Ausgangspunkt, daten/rezepte.json mit deinen Änderungen
    Ergebnis:  Startseite, eine Seite je Rezept, Bilder, Sitemap. Editor und Einstellungen sind nicht enthalten.
    Adresse:   BASIS_URL, z. B. https://meine-domain.de. GitHub setzt sie automatisch. Ohne sie fehlen Sitemap und feste Adressen. */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
@@ -27,7 +27,7 @@ if (!/^[^\s@"<>]+@[^\s@"<>]+\.[a-z]{2,}$/i.test(IMPRESSUM.email.trim())) abbruch
 /* ---------- Rezepte laden: derselbe Code wie im Browser, dieselben Prüfungen ---------- */
 const welt = vm.createContext({ structuredClone, console });
 const tu = (code, was = 'bauen.mjs') => vm.runInContext(code, welt, { filename: was });
-for (const datei of ['karten.js', 'zutaten.js', 'basis.js', 'pruefen.js']) tu(lies(datei), datei);
+for (const datei of ['karten.js', 'zutaten.js', 'naehrwerte.js', 'basis.js', 'pruefen.js']) tu(lies(datei), datei);
 if (existsSync(join(WURZEL, 'daten/rezepte.json'))) {
   try { welt.STAND = JSON.parse(lies('daten/rezepte.json')); } catch { abbruch('daten/rezepte.json ist beschädigt. Speichere die Datei in der Bearbeitungsfassung noch einmal.'); }
   if (!Array.isArray(welt.STAND?.karten)) abbruch('daten/rezepte.json enthält keine Kochkarten.');
@@ -36,6 +36,8 @@ if (existsSync(join(WURZEL, 'daten/rezepte.json'))) {
 geaendert = STAND.karten.map(pruefe).filter(Boolean); geloescht = (Array.isArray(STAND.geloescht) ? STAND.geloescht : []).filter(id => typeof id === 'string');
 sets = (Array.isArray(STAND.sets) ? STAND.sets : []).map(pruefeSet).filter(Boolean);`);
 }
+tu('ordneEin()'); // Symbol und Ernährungsweise nach den Zutaten
+for (const [name, zutaten] of tu('alle().map(k => [k.name, einordnung(k)]).filter(([, e]) => e && !e.klar).map(([n, e]) => [n, e.unklar.join(", ")])')) console.warn(`Hinweis: Bei „${name}“ ist noch nicht festgelegt, ob diese Zutaten vegan sind: ${zutaten}.`);
 const karten = tu('alle()');
 if (!karten.length) abbruch('Es gibt keine Karten.');
 const { esc, zeilen, dauer, ganzerName } = tu('({ esc, zeilen, dauer, ganzerName })');
@@ -136,7 +138,7 @@ if (fertigeSets.length) start = ersetze(start, 'id="schachteln"></div>', 'id="sc
 if (tu('rubrikTabs()')) start = ersetze(start, 'aria-label="Sets nach Rubrik" hidden></div>', 'aria-label="Sets nach Rubrik">' + tu('rubrikTabs()') + '</div>');
 start = ersetze(start, 'aria-live="polite"></div>', 'aria-live="polite">' + mitPfad('', `alle().map(k => '<div class="stueck">' + knopf(k) + '</div>').join('')`) + '</div>');
 start = ersetze(start, 'aria-label="Kartenart"></div>', 'aria-label="Kartenart">' + tu(`artenChips('')`) + '</div>');
-start = ersetze(start, '<select id="ern"></select>', '<select id="ern">' + tu('ernaehrungsWahl()') + '</select>');
+start = ersetze(start, '<select id="ern"></select>', '<select id="ern">' + tu('ernaehrungsWahl(true)') + '</select>');
 schreibe('index.html', start);
 
 /* Rezeptseiten */
@@ -150,12 +152,15 @@ for (const k of fertig) {
   const zeit = [k.t && `${dauer(k.t).join(' ')} Zubereitungszeit`, k.x && `${dauer(k.x).join(' ')} Wartezeit`].filter(Boolean).join(', ');
   let text = `${voll}${zeit ? ': ' + zeit : ''}.`;
   if (namen.length) { let mit = ''; for (const n of namen) { const mehr = mit ? `${mit}, ${n}` : n; if ((text + ' Mit ' + mehr + '.').length > 155) break; mit = mehr; } if (mit) text += ` Mit ${mit}.`; }
+  const n = tu('naehrwerte(K)'), g = x => `${Math.round(x * 10) / 10} g`;
+  if (n?.fehlt.length) console.warn(`Hinweis: „${voll}“ erscheint ohne Nährwerte, in naehrwerte.js fehlt: ${n.fehlt.join(', ')}.`);
   const daten = {
     '@context': 'https://schema.org', '@type': 'Recipe', name: voll, description: text, inLanguage: 'de',
     ...(k.bild && BASIS && { image: [`${BASIS}/${k.bild}`] }), ...(AUTOR && { author: { '@type': 'Person', name: AUTOR } }),
     recipeCategory: art, ...(k.t + k.x > 0 && { totalTime: `PT${k.t + k.x}M` }), ...(k.p > 0 && { recipeYield: `${k.p} ${k.p === 1 ? 'Person' : 'Personen'}` }),
     ...(weisen.length && { keywords: weisen.map(e => auswahl.ERNAEHRUNG[e].name).join(', ') }),
     ...(diaeten.length && { suitableForDiet: diaeten.map(d => 'https://schema.org/' + d) }),
+    ...(n?.kcal && k.p > 0 && !n.fehlt.length && { nutrition: { '@type': 'NutritionInformation', servingSize: '1 Person', calories: `${Math.round(n.kcal)} kcal`, proteinContent: g(n.eiweiss), carbohydrateContent: g(n.kh), sugarContent: g(n.zucker), fatContent: g(n.fett), saturatedFatContent: g(n.gesaettigt), fiberContent: g(n.ballast) } }),
     recipeIngredient: alle || zutaten, // wie auf der Seite: mit den Zutaten verknüpfter Karten
     recipeInstructions: schritte.map(t => ({ '@type': 'HowToStep', text: t }))
   };

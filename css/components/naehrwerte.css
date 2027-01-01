@@ -1,0 +1,148 @@
+/* Nährwerte pro Person unter der Zubereitung: Ringe zeigen den Anteil am Tag, „Alle anzeigen“ öffnet das Fenster mit der Tabelle */
+
+.d-werte {
+  max-width: 62ch;
+  margin-top: var(--sp-4);
+
+  .w-kopf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--sp-2);
+    margin-bottom: var(--sp-1);
+
+    h2 {
+      margin: 0;
+      font-size: var(--fs-titel-s);
+    }
+
+    .link {
+      min-height: var(--hoehe);
+    }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: var(--sp-05) 0;
+    border-top: 1px solid color-mix(in srgb, var(--main) 45%, var(--bg));
+    font-weight: 400;
+    text-align: left;
+  }
+
+  td,
+  thead th + th {
+    padding-left: var(--sp-1);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  td:nth-child(2) {
+    font-weight: 600;
+  }
+
+  thead th {
+    border-top: 0;
+    font-size: var(--fs-klein);
+  }
+
+  .teil {
+    th,
+    td {
+      border-top: 0;
+    }
+
+    th {
+      padding-left: var(--sp-2);
+    }
+  }
+}
+
+.ringe {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+  padding: 0;
+  list-style: none;
+
+  @media (max-width: 1000px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  li {
+    display: grid;
+    justify-items: center;
+    align-items: center;
+    gap: var(--sp-05);
+  }
+
+  svg,
+  b {
+    grid-area: 1 / 1;
+  }
+
+  svg {
+    width: min(100%, 96px);
+    rotate: -90deg;
+  }
+
+  circle {
+    fill: none;
+    stroke: color-mix(in srgb, var(--main) 32%, var(--bg));
+    stroke-width: 7;
+  }
+
+  .anteil {
+    stroke: var(--main);
+    stroke-linecap: round;
+  }
+
+  b {
+    font-size: var(--fs-titel-s);
+    font-weight: 600;
+  }
+
+  span {
+    grid-row: 2;
+    font-size: var(--fs-klein);
+    white-space: nowrap;
+  }
+}
+
+.werte {
+  width: min(460px, calc(100vw - var(--sp-4)));
+  background: var(--bg);
+  color: var(--ink);
+
+  .ed-kopf {
+    flex-wrap: nowrap;
+    padding: var(--sp-2) var(--sp-3) var(--sp-1);
+    background: var(--bg);
+  }
+
+  .ed-kopf h2 {
+    margin: 0;
+    font-size: var(--fs-titel-m);
+  }
+
+  .zu {
+    flex: none;
+    background: var(--weiss-knopf);
+    color: var(--ink);
+  }
+
+  .klein {
+    margin-top: var(--sp-2);
+  }
+}
+
+.w-inhalt {
+  padding: 0 var(--sp-3) max(var(--sp-3), var(--unten));
+}

@@ -211,7 +211,7 @@ document.addEventListener('click', e => {
 });
 addEventListener('pageshow', e => { // auch wenn der Browser die Seite beim Zurückgehen aus dem Zwischenspeicher holt
   maleWeg(); ladeGemerkt(); maleHerz();
-  if ($('#raster') && (gemerkt.length || e.persisted)) maleSammlung();
+  if ($('#raster') && (gemerkt.length || e.persisted || filterText() !== '|||false')) maleSammlung(); // Suche und Ernährung setzt der Browser beim Zurückgehen und Neuladen selbst wieder ein
   if ($('#set-raster') && aktuellesSet()) $('#set-raster').innerHTML = setRaster(aktuellesSet()); // Herzen bei gemerkten Rezepten
 });
 
@@ -394,8 +394,10 @@ if ($('#installieren')) {
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', e => {
+  if (e.target.id === 'werte') e.target.close(); // neben das Fenster getippt
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if ('zu' in d) b.closest('dialog').close();
+  else if ('werte' in d) $('#werte').showModal();
   else if (d.einkauf) oeffneEinkauf(d.einkauf);
   else if (d.mehr) zeigeMehr(d.mehr);
   else if (d.blaettern) blaettere(+d.blaettern);
@@ -408,7 +410,7 @@ document.addEventListener('click', e => {
   else if ('rubrik' in d) waehleRubrik(d.rubrik);
   else if ('art' in d) { art = d.art === art ? '' : d.art; maleSammlung(); } // noch einmal antippen: wieder alle
 });
-if ($('#sammlung')) for (const id of ['suche', 'ern']) $('#' + id).addEventListener('input', maleSammlung);
+if ($('#sammlung')) { for (const id of ['suche', 'ern']) $('#' + id).addEventListener('input', maleSammlung); $('#ern').addEventListener('change', maleSammlung); }
 maleZeit();
 kommeZumDrucken();
 

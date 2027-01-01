@@ -36,6 +36,12 @@
   background: var(--gelb);
 }
 
+/* Symbol und Ernährungsweise, ergeben sich aus den Zutaten, deshalb keine Knöpfe */
+#f-auto {
+  --tag-grund: var(--gelb);
+  --tag-schrift: var(--on);
+}
+
 .schritt {
   display: grid;
   gap: var(--sp-2);
