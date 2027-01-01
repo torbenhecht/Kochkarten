@@ -88,7 +88,7 @@ const vorlage = lies('index.html').replace(/<!-- nur bearbeiten -->[\s\S]*?<!-- 
 const nimm = (html, was) => html.replace(new RegExp(`<!-- ${was} -->[\\s\\S]*?<!-- /${was} -->\\n?`, 'g'), '');
 const ersetze = (html, alt, neu) => { if (html.split(alt).length !== 2) abbruch(`In index.html fehlt „${alt.slice(0, 60)}“ oder kommt mehrfach vor.`); return html.replace(alt, () => neu); };
 const benutzt = new Set(fertig.map(k => k.sym).filter(Boolean));
-const SCHUTZ = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`;
+const SCHUTZ = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`;
 const rechtliches = pfad => `<nav class="rechtliches" aria-label="Rechtliches"><a href="${pfad}impressum/">Impressum</a><a href="${pfad}datenschutz/">Datenschutz</a></nav>`;
 /* schlicht: Textseite ohne Rezeptfarben, z. B. Impressum; set: das Set, wenn es eine Set-Seite ist
    pfad: Weg von der Seite zurück zur Startseite; ort: Adresse der Seite, null = nicht für Suchmaschinen */

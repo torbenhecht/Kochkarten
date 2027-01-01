@@ -42,6 +42,18 @@
   }
 }
 
+/* Farbe für die Statusleiste der App, siehe maleKochen(). Die Kopfzeile der Seite dahinter darf dann nicht mitreden. */
+.ko-rand {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 12px;
+  background: var(--bg);
+}
+
+html:has(.kochen[open]) .kopf {
+  visibility: hidden;
+}
+
 .ko-kopf {
   display: flex;
   align-items: center;

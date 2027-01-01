@@ -66,7 +66,7 @@
     <div class="hero-text">
       <h1>Rezepte, die ineinandergreifen</h1>
       <p>Jede Karte ist ein Baustein. In der Lasagne steckt die Béchamel, und die passt auch zu anderen Gerichten.<!-- nur bearbeiten --> Leg neue Karten an und verknüpfe sie.<!-- /nur bearbeiten --></p>
-      <p class="reihe"><button class="btn dunkel" type="button" id="installieren" data-installieren>Zum Home-Bildschirm</button><a class="btn hell" href="website/kochkarten-kueche.pdf" download>QR-Karte für die Küche</a></p>
+      <p class="reihe"><button class="btn dunkel" type="button" id="installieren" data-installieren>Zum Home-Bildschirm</button><a class="btn hell" id="kueche" href="website/kochkarten-kueche.pdf" download>QR-Karte für die Küche</a></p>
     </div>
     <div class="faecher" id="faecher"></div>
   </div>
@@ -259,6 +259,11 @@
   <div class="ed-fuss"><p class="klein"><span id="e-anzahl"></span> <span id="e-meldung" role="status"></span></p><button class="btn hell" type="button" id="e-kopieren">Kopieren</button><button class="btn dunkel" type="button" id="e-senden">An Erinnerungen senden</button></div>
 </dialog>
 <!-- rezept -->
+<dialog class="frage" id="druckhilfe" aria-labelledby="dh-titel" aria-describedby="dh-text">
+  <h2 id="dh-titel"></h2>
+  <p id="dh-text"></p>
+  <div class="reihe"><button class="btn hell" type="button" data-zu>Abbrechen</button><button class="btn dunkel" type="button" id="dh-weiter" autofocus></button></div>
+</dialog>
 <!-- Kochmodus, gefüllt von kochen.js -->
 <dialog class="kochen" id="kochen" aria-labelledby="ko-titel">
   <header class="ko-kopf"><div><h1 id="ko-titel"></h1><p id="ko-stand"></p></div><button class="zu" type="button" id="ko-zu" aria-label="Kochmodus beenden" title="Kochmodus beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#kreuz"/></svg></button></header>

@@ -81,7 +81,10 @@ const kochListe = l => Object.entries(GRUPPEN).map(([g, name]) => {
 function maleKochen(fokus = true) {
   const oben = koch.stapel.at(-1), k = finde(oben.id), l = kochSchritte(k), haupt = koch.stapel.length === 1; oben.s = Math.min(Math.max(oben.s, haupt ? 0 : 1), l.length);
   const s = oben.s, liste = !s, d = $('#kochen'), zurueckZu = haupt ? null : finde(koch.stapel.at(-2).id);
-  d.dataset.farbe = k.cat;
+  if (d.dataset.farbe !== k.cat || !$('.ko-rand')) { // iOS färbt die Statusleiste nach dem obersten festen Element und liest die Farbe nur neu, wenn es ein anderes ist
+    d.dataset.farbe = k.cat; $('.ko-rand')?.remove();
+    const rand = document.createElement('div'); rand.className = 'ko-rand'; d.prepend(rand);
+  }
   $('#ko-titel').textContent = k.name; $('#ko-stand').textContent = liste ? 'Zutaten' : `Schritt ${s} von ${l.length}`;
   $('#ko-weg').innerHTML = l.map((_, i) => `<span${!liste && i < s ? ' class="an"' : ''}></span>`).join('');
   const inhalt = $('#ko-inhalt');

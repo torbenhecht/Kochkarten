@@ -249,13 +249,42 @@ function maleBlatt() {
   blatt.style.setProperty('--stufe', 1); // mehrere Blätter: dann in normaler Größe
   return true;
 }
+const IN_APP = !!navigator.standalone; // App vom Home-Bildschirm auf iPhone und iPad
+let druckt = false;
 async function drucke() {
   if (!maleBlatt()) return;
+  if (geraet.startsWith('ios')) { // dort muss print() sofort kommen, sonst passiert nichts
+    druckt = false; try { print(); } catch { }
+    if (IN_APP) setTimeout(() => { if (!druckt && document.visibilityState === 'visible') frageSafari(); }, 700); // iOS druckt aus der App nicht immer und meldet das nicht
+    return;
+  }
   await Promise.all([...$('#druck').querySelectorAll('img')].map(b => b.decode().catch(() => { })));
   print();
 }
+/* Aus der App nach Safari wechseln. Apple beschreibt „x-safari-https:“ nicht offiziell, deshalb ein Hinweis, falls es nicht klappt. */
+function oeffneSafari(adresse) {
+  location.href = adresse.replace(/^http/, 'x-safari-http');
+  setTimeout(() => { if (document.visibilityState === 'visible') melde('Safari hat sich nicht geöffnet. Öffne die Seite dort selbst.'); }, 2000);
+}
+function frageSafari() { // dieselbe Personenzahl und Auswahl auch in Safari
+  const k = aktuell(); if (!k || $('#druckhilfe').open) return; const w = wahlFuer(k), ohne = mitZutaten(k).map(v => v.id).filter(id => !w.mit.includes(id));
+  $('#dh-titel').textContent = 'In Safari drucken'; $('#dh-text').textContent = 'Aus der App vom Home-Bildschirm kann dieses Gerät nicht drucken. In Safari geht es.';
+  const b = $('#dh-weiter'); b.textContent = 'In Safari öffnen'; b.onclick = () => { $('#druckhilfe').close(); oeffneSafari(`${location.origin}${location.pathname}#drucken?${new URLSearchParams({ personen: w.personen || '', ohne: ohne.join(',') })}`); };
+  $('#druckhilfe').showModal();
+}
+function kommeZumDrucken() { // in Safari angekommen: Drucken braucht dort noch ein Antippen
+  const k = aktuell(); if (!k || !location.hash.startsWith('#drucken?')) return;
+  const p = new URLSearchParams(location.hash.slice(9)), n = +p.get('personen'), ohne = (p.get('ohne') || '').split(','), w = wahlFuer(k);
+  if (k.p && n >= 1 && n <= 99 && Number.isInteger(n)) w.personen = n; w.mit = w.mit.filter(id => !ohne.includes(id));
+  if ($('#rezept .d-zutaten')) $('#rezept .d-zutaten').innerHTML = zutatenFeld(k, w);
+  history.replaceState(history.state, '', location.pathname);
+  $('#dh-titel').textContent = 'Bereit zum Drucken'; $('#dh-text').textContent = `${ganzerName(k)}${w.personen ? ` für ${w.personen} ${w.personen === 1 ? 'Person' : 'Personen'}` : ''}`;
+  const b = $('#dh-weiter'); b.textContent = 'Drucken'; b.onclick = () => { $('#druckhilfe').close(); drucke(); };
+  $('#druckhilfe').showModal();
+}
 let titelVorher = '';
 addEventListener('beforeprint', () => { // auch beim Drucken über das Browsermenü
+  druckt = true;
   if (maleBlatt()) { titelVorher = document.title; document.title = ganzerName(aktuell()); } // wird zum Dateinamen des PDFs
 });
 addEventListener('afterprint', () => { if (titelVorher) document.title = titelVorher; titelVorher = ''; });
@@ -376,3 +405,19 @@ document.addEventListener('click', e => {
 });
 if ($('#sammlung')) for (const id of ['suche', 'ern']) $('#' + id).addEventListener('input', maleSammlung);
 maleZeit();
+kommeZumDrucken();
+
+/* QR-Karte in der App vom Home-Bildschirm: Ein PDF füllt dort das ganze Fenster, ohne Weg zurück. Deshalb geht das Menü zum Teilen auf, mit Drucken und Sichern. */
+if (IN_APP && $('#kueche')) {
+  const a = $('#kueche'); let datei = null;
+  const lade = async () => { const r = await fetch(a.href); if (!r.ok) throw new Error(r.status); datei = new File([await r.blob()], 'Kochkarten für die Küche.pdf', { type: 'application/pdf' }); };
+  lade().catch(() => { }); // schon vorher laden, das Menü darf nur direkt nach dem Antippen aufgehen
+  a.addEventListener('click', async e => {
+    e.preventDefault();
+    try {
+      if (!datei) await lade();
+      if (!navigator.canShare?.({ files: [datei] })) return oeffneSafari(a.href);
+      await navigator.share({ files: [datei] });
+    } catch (f) { if (f.name === 'NotAllowedError') melde('Die Karte ist geladen. Tippe bitte noch einmal.'); else if (f.name !== 'AbortError') oeffneSafari(a.href); }
+  });
+}
