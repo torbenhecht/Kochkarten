@@ -15,6 +15,11 @@ document.addEventListener('change', e => {
   else if (t.dataset.rkarte) { w.mit = t.checked ? [...w.mit, t.dataset.rkarte] : w.mit.filter(id => id !== t.dataset.rkarte); }
   $('#rezept .d-zutaten').innerHTML = zutatenFeld(k, w); $('#' + CSS.escape(t.id)).focus();
 });
+function maleGrund() { // Farbe hinter der Seite, siehe css/basis.css
+  const kopf = $('.kopf'), farbe = kopf.dataset.farbe && getComputedStyle(kopf).backgroundColor;
+  if (farbe) document.documentElement.style.setProperty('--grund', farbe); else document.documentElement.style.removeProperty('--grund');
+}
+maleGrund();
 let maleVerwaltung = () => { }; // die Bearbeitungsfassung ergänzt hier Speicherhinweis und Knöpfe
 
 /* ---------- Merken und Teilen ----------

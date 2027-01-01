@@ -20,6 +20,28 @@ html {
   @media (prefers-reduced-motion: reduce) {
     scroll-behavior: auto;
   }
+
+  /* Grund hinter der Seite: zu sehen, wenn man am Handy über den Rand hinaus zieht. Rezepte und Sets haben überall
+     dieselbe Farbe (--grund aus seite.js). Die anderen Seiten sind oben gelb und unten hell, deshalb wechselt er beim Scrollen. */
+  @media screen {
+    background: var(--grund, var(--surface));
+
+    @supports (animation-timeline: scroll()) {
+      animation: grund linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 16px;
+    }
+  }
+}
+
+@keyframes grund {
+  from {
+    background-color: var(--grund, var(--gelb));
+  }
+
+  to {
+    background-color: var(--grund, var(--surface));
+  }
 }
 
 body {
@@ -28,6 +50,10 @@ body {
   color: var(--on);
   font: var(--fs-text) / 1.5 var(--text);
   overflow-x: clip;
+
+  @media screen {
+    min-height: 100dvh;
+  }
 }
 
 h1,

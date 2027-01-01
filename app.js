@@ -536,6 +536,7 @@ function zeigeAnsicht() {
   $('#nav-sets').hidden = $('#nav-karten').hidden = ansicht !== 'start'; $('#einstellen').hidden = !!offen || !!schritt;
   if (offen) $('.kopf').dataset.farbe = set ? 'set' : rezept.cat; else { delete $('.kopf').dataset.farbe; if (!ein && !schritt) setzeWeg([]); }
   for (const f of ['grund', 'schrift']) for (const wo of ['.kopf', '#set']) $(wo).style.setProperty('--set-' + f, set ? set[f] : '');
+  maleGrund();
   if (schritt) return zeigeAblauf(bereich, kennung, schritt, vorherige);
   $('#ein-text').textContent = 'Einstellungen';
   const knopf = $('#einstellen'), text = ein ? 'Einstellungen schließen' : 'Einstellungen';
